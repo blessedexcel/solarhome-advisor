@@ -2,102 +2,966 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SolarHome Advisor — Exact Home Solar System Sizing & Shopping Guide</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-          colors: {
-            solar: {
-              50: '#fffbeb',
-              100: '#fef3c7',
-              200: '#fde68a',
-              300: '#fcd34d',
-              400: '#fbbf24',
-              500: '#f59e0b',
-              600: '#d97706',
-              700: '#b45309',
-              800: '#92400e',
-              900: '#78350f',
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SolarHome Advisor — Offline Residential Solar PV Sizing</title>
   <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & SYSTEM THEME VARIABLES (100% OFFLINE / ZERO CDN)
+       ========================================================================= */
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-header: #0f172a;
+      --bg-header-card: #1e293b;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --text-inverse: #ffffff;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --accent-solar: #f59e0b;
+      --accent-solar-hover: #d97706;
+      --accent-solar-soft: #fef3c7;
+      --accent-solar-text: #92400e;
+
+      --accent-indigo: #4f46e5;
+      --accent-indigo-soft: #eef2ff;
+      --accent-emerald: #059669;
+      --accent-emerald-soft: #ecfdf5;
+      --accent-sky: #0284c7;
+      --accent-sky-soft: #f0f9ff;
+      --accent-rose: #e11d48;
+      --accent-rose-soft: #fff1f2;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
+      --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.14);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--text-primary);
+      background-color: var(--bg-app);
+      -webkit-text-size-adjust: 100%;
+    }
+
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+
+    /* =========================================================================
+       2. TOP BAR & SAFE-AREA HEADER
+       ========================================================================= */
+    .app-header {
+      background: linear-gradient(180deg, #0f172a 0%, #172033 100%);
+      color: var(--text-inverse);
+      padding-top: calc(14px + env(safe-area-inset-top));
+      padding-bottom: 16px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      border-bottom: 1px solid #1e293b;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 4px 14px rgba(2, 6, 23, 0.25);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
       color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
     }
 
-    /* Custom subtle scrollbars */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    /* Tooltip Styling */
-    .tooltip-trigger {
-      position: relative;
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .brand-title span {
+      color: #fbbf24;
+    }
+
+    .offline-pill {
       display: inline-flex;
       align-items: center;
-    }
-    .tooltip-content {
-      visibility: hidden;
-      opacity: 0;
-      position: absolute;
-      bottom: calc(100% + 8px);
-      left: 50%;
-      transform: translateX(-50%);
-      width: 240px;
-      background-color: #0f172a;
-      color: #f8fafc;
-      font-size: 0.75rem;
-      line-height: 1.4;
-      padding: 0.625rem 0.75rem;
-      border-radius: 0.5rem;
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
-      z-index: 50;
-      pointer-events: none;
-      transition: opacity 0.15s ease, visibility 0.15s ease;
-    }
-    .tooltip-content::after {
-      content: "";
-      position: absolute;
-      top: 100%;
-      left: 50%;
-      margin-left: -5px;
-      border-width: 5px;
-      border-style: solid;
-      border-color: #0f172a transparent transparent transparent;
-    }
-    .tooltip-trigger:hover .tooltip-content,
-    .tooltip-trigger:focus-within .tooltip-content {
-      visibility: visible;
-      opacity: 1;
+      gap: 5px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
-    /* Print Specification Sheet Styles */
+    .offline-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    .brand-subtitle {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* =========================================================================
+       3. TOUCH-FRIENDLY BUTTONS & FORM CONTROLS (MIN 44PX TAP TARGETS)
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-sm {
+      min-height: 38px;
+      padding: 0 11px;
+      font-size: 0.78rem;
+      border-radius: 10px;
+    }
+
+    .btn-dark {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-color: #334155;
+    }
+    .btn-dark:hover {
+      background: #334155;
+    }
+
+    .btn-solar {
+      background: var(--accent-solar);
+      color: #0f172a;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+    }
+    .btn-solar:hover {
+      background: #fbbf24;
+    }
+
+    .btn-primary {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: #1e293b;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+    .btn-outline:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--accent-rose);
+      border-color: #fecdd3;
+    }
+    .btn-danger-ghost:hover {
+      background: var(--accent-rose-soft);
+    }
+
+    .input-control, .select-control {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-control:focus, .select-control:focus {
+      border-color: var(--accent-solar);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    /* Quick-Select Pills */
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .pill-btn {
+      min-height: 36px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1.5px solid var(--border-color);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .pill-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    /* =========================================================================
+       4. LAYOUT & SECTIONS
+       ========================================================================= */
+    .main-wrap {
+      flex: 1;
+      padding: 18px max(16px, env(safe-area-inset-left)) 24px max(16px, env(safe-area-inset-right));
+    }
+
+    .preset-banner {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .preset-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .preset-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .preset-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+
+    .preset-card {
+      text-align: left;
+      padding: 12px 14px;
+      min-height: 44px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-color);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .preset-card:hover {
+      border-color: var(--accent-solar);
+      background: #fffbeb;
+    }
+
+    .preset-card.active {
+      border-color: var(--accent-solar);
+      background: #fffbeb;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+    }
+
+    .preset-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .preset-card-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .preset-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-solar-soft);
+      color: var(--accent-solar-text);
+    }
+
+    .preset-card-desc {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    /* Two-Column Desktop Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .workspace-grid {
+        grid-template-columns: 1.25fr 0.95fr;
+      }
+      .sticky-results {
+        position: sticky;
+        top: 86px;
+      }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      padding: 16px 18px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .card-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .card-body {
+      padding: 18px;
+    }
+
+    .tip-bar {
+      padding: 10px 16px;
+      background: #fffbeb;
+      border-bottom: 1px solid #fde68a;
+      color: #78350f;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    /* =========================================================================
+       5. APPLIANCE ROWS & LIVE LOAD SUMMARY STRIP
+       ========================================================================= */
+    .appliance-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .appliance-row {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border-color);
+      background: #ffffff;
+      transition: background-color 0.15s ease;
+    }
+
+    .appliance-row:last-child {
+      border-bottom: none;
+    }
+
+    .appliance-row:hover {
+      background: #fafbfc;
+    }
+
+    .row-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .row-name-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .row-index {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      min-width: 22px;
+    }
+
+    .row-energy-pill {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--accent-solar-soft);
+      color: var(--accent-solar-text);
+      white-space: nowrap;
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .icon-btn.delete:hover {
+      background: var(--accent-rose-soft);
+      color: var(--accent-rose);
+      border-color: #fecdd3;
+    }
+
+    .row-fields-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .row-fields-grid {
+        grid-template-columns: 1.1fr 1.2fr 0.7fr 0.85fr 1.15fr;
+      }
+    }
+
+    .va-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .computed-watts-hint {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--accent-emerald);
+      margin-top: 3px;
+    }
+
+    .dc-bypass-tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--accent-sky);
+      margin-top: 3px;
+    }
+
+    .summary-strip {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 14px;
+      align-items: center;
+    }
+
+    .summary-metric-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+      display: block;
+    }
+
+    .summary-metric-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-top: 2px;
+      display: block;
+    }
+
+    .val-solar { color: #fbbf24; }
+    .val-emerald { color: #34d399; }
+    .val-sky { color: #38bdf8; }
+
+    /* =========================================================================
+       6. PARAMETERS & HARDWARE GRIDS
+       ========================================================================= */
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .form-grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .param-box {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+
+    .helper-text {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+      line-height: 1.35;
+    }
+
+    .alert-banner {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--accent-rose-soft);
+      border: 1.5px solid #fda4af;
+      color: #881337;
+      font-size: 0.8rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       7. HARDWARE RECOMMENDATION CARDS & FORMULA DRAWERS
+       ========================================================================= */
+    .results-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .results-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bus-badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .result-card {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+      overflow: hidden;
+      position: relative;
+      border-left: 5px solid var(--accent-solar);
+    }
+
+    .result-card.panels { border-left-color: var(--accent-solar); }
+    .result-card.battery { border-left-color: var(--accent-emerald); }
+    .result-card.controller { border-left-color: var(--accent-sky); }
+    .result-card.inverter { border-left-color: var(--accent-indigo); }
+
+    .result-card-main {
+      padding: 16px;
+    }
+
+    .result-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .result-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .panels .result-tag { color: var(--accent-solar-text); }
+    .battery .result-tag { color: var(--accent-emerald); }
+    .controller .result-tag { color: var(--accent-sky); }
+    .inverter .result-tag { color: var(--accent-indigo); }
+
+    .result-headline {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 3px;
+      letter-spacing: -0.01em;
+    }
+
+    .result-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .panels .result-icon-box { background: var(--accent-solar-soft); color: var(--accent-solar-text); }
+    .battery .result-icon-box { background: var(--accent-emerald-soft); color: var(--accent-emerald); }
+    .controller .result-icon-box { background: var(--accent-sky-soft); color: var(--accent-sky); }
+    .inverter .result-icon-box { background: var(--accent-indigo-soft); color: var(--accent-indigo); }
+
+    .wiring-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .result-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.78rem;
+    }
+
+    .meta-label {
+      color: var(--text-muted);
+      display: block;
+      font-size: 0.72rem;
+    }
+
+    .meta-val {
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 1px;
+      display: block;
+    }
+
+    .formula-toggle-btn {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 16px;
+      background: var(--bg-subtle);
+      border: none;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .formula-toggle-btn:hover {
+      background: #f1f5f9;
+      color: var(--text-primary);
+    }
+
+    .formula-drawer {
+      padding: 14px 16px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      border-top: 1px solid #1e293b;
+    }
+
+    .formula-eq {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: #fbbf24;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      display: block;
+      overflow-x: auto;
+    }
+
+    .formula-step {
+      margin-bottom: 4px;
+      color: #cbd5e1;
+    }
+
+    .formula-step strong {
+      color: #ffffff;
+    }
+
+    .export-bar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    @media (min-width: 520px) {
+      .export-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* =========================================================================
+       8. TOAST NOTIFICATIONS & CONFIRM DIALOG
+       ========================================================================= */
+    .toast-container {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      right: 16px;
+      left: 16px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      max-width: 380px;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid #334155;
+      animation: slideUp 0.2s ease;
+    }
+
+    .toast.success { background: #064e3b; border-color: #059669; }
+    .toast.error { background: #881337; border-color: #e11d48; }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      max-width: 420px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .print-header {
+      display: none;
+    }
+
+    .app-footer {
+      text-align: center;
+      padding: 18px 16px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-color);
+      background: #ffffff;
+      margin-top: 24px;
+    }
+
+    /* =========================================================================
+       9. DEDICATED PRINT / PDF SPECIFICATION SHEET STYLES
+       ========================================================================= */
     @media print {
       @page {
         size: A4 portrait;
@@ -105,797 +969,680 @@
       }
       body {
         background: #ffffff !important;
-        color: #0f172a !important;
+        padding: 0 !important;
         font-size: 11px !important;
       }
       .no-print {
         display: none !important;
       }
-      .print-only {
+      .print-header {
+        display: block !important;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+      }
+      .workspace-grid {
         display: block !important;
       }
-      .print-break-inside-avoid {
-        break-inside: avoid;
+      .sticky-results {
+        position: static !important;
       }
-      .print-grid-2 {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 10px !important;
-      }
-      .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl {
+      .card, .result-card {
         box-shadow: none !important;
+        break-inside: avoid;
+        margin-bottom: 12px !important;
       }
-      .border {
-        border-color: #cbd5e1 !important;
+      .formula-drawer {
+        display: block !important;
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-top: 1px solid #cbd5e1 !important;
       }
-      input, select {
+      .formula-eq {
+        color: #0f172a !important;
+        background: #e2e8f0 !important;
+      }
+      .formula-step, .formula-step strong {
+        color: #0f172a !important;
+      }
+      .input-control, .select-control {
         border: none !important;
-        background: transparent !important;
+        min-height: auto !important;
         padding: 0 !important;
-        font-weight: 600 !important;
+        background: transparent !important;
         appearance: none !important;
       }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-solar-200 selection:text-slate-900">
+<body>
 
-  <!-- Toast Notification Container (Replaces alert/confirm) -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print"></div>
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container no-print"></div>
 
-  <!-- Confirmation Modal (Replaces window.confirm) -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-      <h3 id="confirmModalTitle" class="text-lg font-bold text-slate-900">Confirm Action</h3>
-      <p id="confirmModalMessage" class="text-sm text-slate-600 mt-2">Are you sure you want to proceed?</p>
-      <div class="mt-6 flex justify-end gap-3">
-        <button id="confirmCancelBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
-        <button id="confirmOkBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-solar-600 hover:bg-solar-700 transition">Continue</button>
+  <!-- Custom Confirmation Dialog -->
+  <div id="confirmModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 id="confirmTitle" style="font-size: 1.05rem; font-weight: 800;">Confirm Action</h3>
+      <p id="confirmMessage" style="font-size: 0.85rem; color: #475569; margin-top: 8px;">Are you sure?</p>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+        <button id="confirmCancelBtn" type="button" class="btn btn-outline">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="btn btn-primary">Confirm</button>
       </div>
     </div>
   </div>
 
-  <!-- Quick-Add Common Appliance Modal -->
-  <div id="quickAddModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <div>
-          <h3 class="text-lg font-bold text-slate-900">Quick-Add Household Appliances</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Pre-calibrated with realistic real-world wattages, motor surge multipliers, and active compressor hours.</p>
-        </div>
-        <button id="closeQuickAddBtn" type="button" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition" aria-label="Close modal">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <!-- Category Filter Tabs -->
-      <div class="px-6 py-3 border-b border-slate-100 flex flex-wrap gap-2 bg-white" id="quickAddCategoryTabs">
-        <button type="button" data-cat="all" class="cat-tab active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition">All Items</button>
-        <button type="button" data-cat="lighting" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Lighting & Fans</button>
-        <button type="button" data-cat="entertainment" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">TV, Office & Wi-Fi</button>
-        <button type="button" data-cat="cooling" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Fridges & Air Con</button>
-        <button type="button" data-cat="heavy" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Kitchen & Water Pumps</button>
-      </div>
-
-      <!-- Grid of Appliances -->
-      <div id="quickAddGrid" class="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <!-- Populated dynamically via JS -->
-      </div>
-
-      <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
-        <span class="text-xs text-slate-500">Click any item to add it immediately to your list.</span>
-        <button id="doneQuickAddBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">Done</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Top Navigation Header -->
-  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-solar-400 to-solar-600 flex items-center justify-center text-slate-950 shadow-lg shadow-solar-500/20 shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity="0.25"/>
-            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
-          </svg>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">SolarHome <span class="text-solar-400">Advisor</span></h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-solar-500/15 text-solar-300 border border-solar-500/30">Free Homeowner Tool</span>
+  <!-- Top Navigation Bar -->
+  <header class="app-header no-print">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+              <circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity="0.25"/>
+              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+            </svg>
           </div>
-          <p class="text-xs text-slate-400 hidden sm:block">Know your exact solar panel, inverter & battery setup before spending a kobo.</p>
+          <div>
+            <div class="brand-title-row">
+              <h1 class="brand-title">SolarHome <span>Advisor</span></h1>
+              <span class="offline-pill"><span class="offline-dot"></span>100% Offline Ready</span>
+            </div>
+            <p class="brand-subtitle">Offline Residential Solar PV Sizing &amp; Installer Blueprint (EEE 556 Engine)</p>
+          </div>
         </div>
-      </div>
 
-      <!-- Action Toolbar -->
-      <div class="flex items-center gap-2 flex-wrap">
-        <button id="saveBrowserBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Save setup in your browser">
-          <svg class="w-4 h-4 text-solar-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
-          <span>Save</span>
-        </button>
-
-        <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Download setup file">
-          <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          <span class="hidden md:inline">Export</span>
-        </button>
-
-        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer" title="Load setup file">
-          <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-          <span class="hidden md:inline">Import</span>
-          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
-        </label>
-
-        <button id="printPdfBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-solar-500 hover:bg-solar-400 text-slate-950 shadow-md shadow-solar-500/20 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-          <span>Print / Save PDF Spec Sheet</span>
-        </button>
+        <div class="header-actions">
+          <button id="exportJsonBtn" type="button" class="btn btn-dark btn-sm" title="Export JSON Backup">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+            <span>Export JSON</span>
+          </button>
+          <button id="resetAppBtn" type="button" class="btn btn-dark btn-sm" title="Reset to Default">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M20.49 9A9 9 0 005.64 5.64L4 7m16 10l-1.64 1.36A9 9 0 013.51 15"/></svg>
+            <span>Reset</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- Print-Only Spec Sheet Header -->
-  <div class="hidden print-only border-b-2 border-slate-900 pb-3 mb-4">
-    <div class="flex justify-between items-end">
-      <div>
-        <h1 class="text-2xl font-extrabold text-slate-900">SolarHome Advisor — Home Solar Specification Sheet</h1>
-        <p class="text-xs text-slate-600 mt-0.5">Independent Residential PV Sizing & Installer Wiring Blueprint</p>
-      </div>
-      <div class="text-right text-xs text-slate-600">
-        <p id="printDateLabel">Generated: —</p>
-        <p id="printLocationLabel">Location: —</p>
-      </div>
-    </div>
-  </div>
+  <!-- Main Workspace -->
+  <main class="main-wrap">
+    <div class="container">
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+      <!-- Print-Only Specification Header -->
+      <div class="print-header">
+        <h1 style="font-size: 1.4rem; font-weight: 800;">SolarHome Advisor — Residential PV Specification &amp; Wiring Blueprint</h1>
+        <p id="printMetaLine" style="font-size: 0.78rem; color: #475569; margin-top: 4px;">Generated Offline</p>
+      </div>
 
-    <!-- Quick-Start Home Templates Banner -->
-    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6 no-print">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-        <div>
-          <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-solar-700 bg-solar-50 border border-solar-200 px-2.5 py-0.5 rounded-full">1-Click Quick-Start</span>
-          <h2 class="text-base sm:text-lg font-bold text-slate-900 mt-1.5">Start with a Typical Home Setup, Then Customize</h2>
+      <!-- One-Tap Household Presets -->
+      <section class="preset-banner no-print" aria-label="Quick-Load Household Presets">
+        <div class="preset-header">
+          <div>
+            <h2 class="preset-title">Quick-Load Household Presets</h2>
+            <p class="preset-sub">Tap a preset to auto-populate appliances and parameters, then customize any row.</p>
+          </div>
         </div>
-        <p class="text-xs text-slate-500">Select a preset closest to your home to auto-fill realistic appliances.</p>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="homeTemplatesGrid">
-        <button type="button" data-template="studio" class="template-btn text-left p-4 rounded-xl border border-slate-200 hover:border-solar-500 hover:bg-solar-50/40 transition group">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="font-bold text-sm text-slate-900 group-hover:text-solar-800">1-Bed / Studio Flat</span>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">~2.5 kVA</span>
-          </div>
-          <p class="text-xs text-slate-500 leading-relaxed">LED bulbs, ceiling/standing fans, Smart TV, laptop, Wi-Fi router & small fridge.</p>
-        </button>
-
-        <button type="button" data-template="bungalow" class="template-btn text-left p-4 rounded-xl border-2 border-solar-500 bg-solar-50/40 transition group">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="font-bold text-sm text-slate-900 group-hover:text-solar-800">3-Bed Family Bungalow</span>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-solar-100 text-solar-800">Popular</span>
-          </div>
-          <p class="text-xs text-slate-500 leading-relaxed">Whole-home LEDs, fans, TV, fridge/freezer, washing machine, 1× 1.5HP Inverter AC & water pump.</p>
-        </button>
-
-        <button type="button" data-template="duplex" class="template-btn text-left p-4 rounded-xl border border-slate-200 hover:border-solar-500 hover:bg-solar-50/40 transition group">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="font-bold text-sm text-slate-900 group-hover:text-solar-800">4-Bed Duplex / Full Home</span>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">~8–10 kVA</span>
-          </div>
-          <p class="text-xs text-slate-500 leading-relaxed">LED lighting, fans, 2× fridge/freezer, 2× Inverter ACs, kitchen microwave, security lights & borehole pump.</p>
-        </button>
-
-        <button type="button" data-template="office" class="template-btn text-left p-4 rounded-xl border border-slate-200 hover:border-solar-500 hover:bg-solar-50/40 transition group">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="font-bold text-sm text-slate-900 group-hover:text-solar-800">Remote Work / Home Office</span>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">24/7 Uptime</span>
-          </div>
-          <p class="text-xs text-slate-500 leading-relaxed">PC workstation, dual monitors, Starlink dish & router, office lighting, fan & mini-fridge.</p>
-        </button>
-      </div>
-    </section>
-
-    <!-- Main Two-Column Workspace: Left = Inputs (Steps 1 & 2), Right = Live Blueprint (Step 3) -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
-
-      <!-- LEFT COLUMN (7 cols on xl): Step 1 & Step 2 -->
-      <div class="xl:col-span-7 space-y-8">
-
-        <!-- STEP 1: YOUR HOME APPLIANCES -->
-        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-          <div class="px-5 sm:px-6 py-4 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">1</span>
-                <h2 class="text-base sm:text-lg font-bold text-slate-900">Your Home Appliances</h2>
-              </div>
-              <p class="text-xs text-slate-500 mt-0.5">List what you want solar to power. Toggle off heavy pumps from night backup to save battery money.</p>
+        <div class="preset-grid" id="presetGrid">
+          <button type="button" class="preset-card" data-preset="flat1br">
+            <div class="preset-card-top">
+              <span class="preset-card-name">1-Bedroom Flat</span>
+              <span class="preset-badge">Essential Home</span>
             </div>
+            <p class="preset-card-desc">LED bulbs, ceiling fans, TV/decoder, fridge (12h active compressor), phone &amp; laptop chargers.</p>
+          </button>
 
-            <div class="flex items-center gap-2 no-print">
-              <button id="openQuickAddBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-solar-500 hover:bg-solar-400 text-slate-950 shadow-sm transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                <span>Quick-Add Common Appliance</span>
-              </button>
-              <button id="addCustomRowBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">
-                <span>+ Custom Row</span>
+          <button type="button" class="preset-card" data-preset="duplex3br">
+            <div class="preset-card-top">
+              <span class="preset-card-name">3-Bedroom Duplex</span>
+              <span class="preset-badge">Full Family Home</span>
+            </div>
+            <p class="preset-card-desc">LED lights, ceiling fans, 2 inverter ACs, double-door fridge, freezer, TV, washing machine &amp; water pump.</p>
+          </button>
+
+          <button type="button" class="preset-card active" data-preset="eee556">
+            <div class="preset-card-top">
+              <span class="preset-card-name">EEE 556 Table 1 Example</span>
+              <span class="preset-badge">19.6 kWh Benchmark</span>
+            </div>
+            <p class="preset-card-desc">Iron (1200W×1×3h), Fridge (300W×2×12h), Bulbs (20W×10×8h), AC (400W×3×6h) at 24V, 6.5h PSH.</p>
+          </button>
+
+          <button type="button" class="preset-card" data-preset="eee556hw">
+            <div class="preset-card-top">
+              <span class="preset-card-name">EEE 556 Homework</span>
+              <span class="preset-badge">2-Day Autonomy</span>
+            </div>
+            <p class="preset-card-desc">40W Fluorescent Lamp (4h), 100W Fan (2h), 175W Refrigerator (12h active compressor), 75% eff, 80% DoD.</p>
+          </button>
+        </div>
+      </section>
+
+      <!-- Two-Column Responsive Layout -->
+      <div class="workspace-grid">
+
+        <!-- LEFT COLUMN: INPUT SECTIONS 1, 2 & 3 -->
+        <div>
+
+          <!-- SECTION 1: HOUSEHOLD APPLIANCE LOAD SCHEDULE -->
+          <section class="card" aria-labelledby="sec1Title">
+            <div class="card-header">
+              <div>
+                <div class="card-title-wrap">
+                  <span class="step-badge">1</span>
+                  <h2 id="sec1Title" class="card-title">Household Appliance Load Schedule</h2>
+                </div>
+                <p class="card-subtitle">Enter appliance nameplate ratings in Watts (W) or Volts × Amps (V × A).</p>
+              </div>
+              <button id="addApplianceBtn" type="button" class="btn btn-solar btn-sm no-print">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+                <span>Add Appliance</span>
               </button>
             </div>
-          </div>
 
-          <!-- Helpful Tip Bar -->
-          <div class="px-5 sm:px-6 py-2.5 bg-amber-50/70 border-b border-amber-100 flex items-start gap-2 text-xs text-amber-900 no-print">
-            <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span><strong>Pro Tip:</strong> Fridges, freezers, and inverter ACs cycle their compressors on and off. Even if plugged in 24 hours, enter only their <strong>active cooling hours</strong> (typically 8–12 hrs/day) so you don't overpay for extra panels.</span>
-          </div>
+            <div class="tip-bar no-print">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0; margin-top:1px;"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 16v-4M12 8h.01"/></svg>
+              <span><strong>Compressor Duty-Cycle Tip:</strong> For cyclic loads like refrigerators or deep freezers plugged in 24h, enter only active compressor runtime (e.g., <strong>12 h/day</strong>). Direct DC loads bypass the inverter automatically.</span>
+            </div>
 
-          <!-- Appliance List Container (Responsive Card-Rows for clean mobile & desktop editing) -->
-          <div id="applianceListContainer" class="divide-y divide-slate-200">
-            <!-- Appliance rows rendered dynamically via JS -->
-          </div>
+            <div id="applianceList" class="appliance-list">
+              <!-- Rendered dynamically -->
+            </div>
 
-          <!-- Summary Footer of Step 1 -->
-          <div class="px-5 sm:px-6 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
-            <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+            <!-- Live Load Summary Strip -->
+            <div class="summary-strip">
               <div>
-                <span class="block text-[11px] uppercase tracking-wider text-slate-400">Daily Energy Needed</span>
-                <span id="summaryDailyKwh" class="text-lg font-extrabold text-solar-400">0.00 kWh/day</span>
+                <span class="summary-metric-label">Connected AC Load</span>
+                <span id="sumAcWatts" class="summary-metric-val">0 W</span>
               </div>
-              <div class="h-8 w-px bg-slate-700 hidden sm:block"></div>
               <div>
-                <span class="block text-[11px] uppercase tracking-wider text-slate-400">Overnight / Battery Load</span>
-                <span id="summaryNightKwh" class="text-base font-bold text-white">0.00 kWh</span>
+                <span class="summary-metric-label">Connected DC Load</span>
+                <span id="sumDcWatts" class="summary-metric-val val-sky">0 W</span>
               </div>
-              <div class="h-8 w-px bg-slate-700 hidden sm:block"></div>
               <div>
-                <span class="block text-[11px] uppercase tracking-wider text-slate-400">Peak Simultaneous Power</span>
-                <span id="summaryPeakWatts" class="text-base font-bold text-emerald-400">0 W</span>
+                <span class="summary-metric-label">Total Daily Energy</span>
+                <span id="sumDailyEnergy" class="summary-metric-val val-solar">0 Wh (0.00 kWh)</span>
+              </div>
+              <div>
+                <span class="summary-metric-label">Adjusted Energy (×Loss)</span>
+                <span id="sumAdjustedEnergy" class="summary-metric-val val-emerald">0.00 kWh/day</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 2: LOCATION & SYSTEM PARAMETERS -->
+          <section class="card" aria-labelledby="sec2Title">
+            <div class="card-header">
+              <div>
+                <div class="card-title-wrap">
+                  <span class="step-badge">2</span>
+                  <h2 id="sec2Title" class="card-title">Location &amp; System Parameters</h2>
+                </div>
+                <p class="card-subtitle">Configure local Peak Sun Hours, system efficiency, DC bus voltage &amp; battery autonomy.</p>
               </div>
             </div>
 
-            <button id="clearAppliancesBtn" type="button" class="text-xs font-semibold text-slate-400 hover:text-rose-400 transition no-print">
-              Clear All
-            </button>
-          </div>
-        </section>
+            <div class="card-body">
+              <div class="form-grid-2">
 
-        <!-- STEP 2: LOCATION, BACKUP & HARDWARE PREFERENCES -->
-        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden print-break-inside-avoid">
-          <div class="px-5 sm:px-6 py-4 border-b border-slate-200 bg-slate-50/80">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">2</span>
-              <h2 class="text-base sm:text-lg font-bold text-slate-900">Location, Backup & Hardware Preferences</h2>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5">Adjust sunlight region, battery type, and standard component sizes sold in the market.</p>
-          </div>
-
-          <div class="p-5 sm:p-6 space-y-6">
-
-            <!-- 2A. Location & Sunlight -->
-            <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <label class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                  <span>1. Your Location / Peak Sunlight</span>
-                  <span class="tooltip-trigger text-slate-400 hover:text-slate-600 cursor-help" tabindex="0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <span class="tooltip-content">Peak Sun Hours (PSH) measures effective full-strength sunlight per day. Designing for "Worst-Month" ensures your solar still works reliably during cloudy July/August rainy season.</span>
-                  </span>
-                </label>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                <div class="sm:col-span-6">
-                  <label for="locationPreset" class="block text-xs font-medium text-slate-600 mb-1">Region / City Preset</label>
-                  <select id="locationPreset" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-solar-500 focus:ring-2 focus:ring-solar-500/20 outline-none">
-                    <option value="lagos">Lagos / Southwest (3.4h rainy / 4.6h avg)</option>
-                    <option value="abuja" selected>Abuja / North-Central (4.0h rainy / 5.2h avg)</option>
-                    <option value="kano">Kano / Far North (5.2h rainy / 6.0h avg)</option>
-                    <option value="ph">Port Harcourt / South-South (3.1h rainy / 4.1h avg)</option>
-                    <option value="enugu">Enugu / Southeast (3.6h rainy / 4.8h avg)</option>
-                    <option value="custom">Custom Peak Sun Hours (Global)</option>
-                  </select>
-                </div>
-
-                <div class="sm:col-span-4">
-                  <label class="block text-xs font-medium text-slate-600 mb-1">Seasonal Sizing Mode</label>
-                  <div class="grid grid-cols-2 rounded-xl bg-slate-100 p-1 border border-slate-200">
-                    <button type="button" id="seasonWorstBtn" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">Rainy-Safe</button>
-                    <button type="button" id="seasonAvgBtn" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Annual Avg</button>
+                <!-- Peak Sun Hours -->
+                <div class="param-box">
+                  <label for="pshInput" class="field-label">Peak Sun Hours (PSH, h/day)</label>
+                  <input id="pshInput" type="number" step="0.1" min="1" max="12" value="6.5" class="input-control" />
+                  <div id="pshPills" class="pill-group no-print">
+                    <button type="button" class="pill-btn active" data-psh="6.5">Nigeria Default (6.5 h)</button>
+                    <button type="button" class="pill-btn" data-psh="6.0">Kano / Far North (6.0 h)</button>
+                    <button type="button" class="pill-btn" data-psh="5.2">Abuja FCT (5.2 h)</button>
+                    <button type="button" class="pill-btn" data-psh="4.6">Lagos / Southwest (4.6 h)</button>
+                    <button type="button" class="pill-btn" data-psh="4.1">Port Harcourt / South (4.1 h)</button>
                   </div>
                 </div>
 
-                <div class="sm:col-span-2">
-                  <label for="pshInput" class="block text-xs font-medium text-slate-600 mb-1">Sun Hrs/Day</label>
-                  <input id="pshInput" type="number" step="0.1" min="1.5" max="9" value="4.0" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-solar-500 focus:ring-2 focus:ring-solar-500/20 outline-none" />
-                </div>
-              </div>
-            </div>
-
-            <hr class="border-slate-100" />
-
-            <!-- 2B. Battery & Backup Autonomy -->
-            <div class="space-y-3">
-              <label class="text-sm font-bold text-slate-900 block">2. Battery Type, Backup Duration & System Voltage</label>
-
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label for="batteryChemistry" class="block text-xs font-medium text-slate-600 mb-1">Battery Chemistry</label>
-                  <select id="batteryChemistry" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-solar-500 focus:ring-2 focus:ring-solar-500/20 outline-none">
-                    <option value="lifepo4" selected>LiFePO4 Lithium (85% DoD, 10+ yrs)</option>
-                    <option value="tubular">Tubular / AGM Lead-Acid (50% DoD)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label for="autonomyDays" class="block text-xs font-medium text-slate-600 mb-1">Backup Autonomy (No Sun)</label>
-                  <select id="autonomyDays" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-solar-500 focus:ring-2 focus:ring-solar-500/20 outline-none">
-                    <option value="0.75">Overnight Only (0.75 Day)</option>
-                    <option value="1" selected>1 Full Day (24 Hours)</option>
-                    <option value="1.5">1.5 Days (Cloudy Buffer)</option>
-                    <option value="2">2 Full Days (Heavy Rain Buffer)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label for="systemVoltageMode" class="block text-xs font-medium text-slate-600 mb-1">System DC Voltage</label>
-                  <select id="systemVoltageMode" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-solar-500 focus:ring-2 focus:ring-solar-500/20 outline-none">
-                    <option value="auto" selected>Auto-Recommend (Best Fit)</option>
-                    <option value="12">12V (Small setups &lt; 1.5kW)</option>
-                    <option value="24">24V (Medium setups 1.5–3.5kW)</option>
-                    <option value="48">48V (Modern homes &gt; 3.5kW)</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <hr class="border-slate-100" />
-
-            <!-- 2C. Commercial Equipment Sizes (What You'll Buy) -->
-            <div class="space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <label class="text-sm font-bold text-slate-900">3. Commercial Equipment Sizes (What You'll Buy in the Market)</label>
-                <span class="text-xs text-slate-500">Pick the panel & battery sizes available from your vendor</span>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <!-- Panel Unit Selector -->
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                  <div class="flex items-center justify-between">
-                    <label for="panelModelSelect" class="text-xs font-bold text-slate-800">Solar Panel Size</label>
-                    <span id="panelSpecsBadge" class="text-[11px] font-medium text-slate-500">Vmp 41.8V • Voc 49.8V</span>
+                <!-- Nominal Battery Bank Voltage -->
+                <div class="param-box">
+                  <label class="field-label">Nominal Battery Bank Voltage (V<sub>bus</sub>)</label>
+                  <div id="busVoltPills" class="pill-group" style="margin-top: 2px;">
+                    <button type="button" class="pill-btn" data-bus="12" style="flex:1; min-height:44px;">12 V</button>
+                    <button type="button" class="pill-btn active" data-bus="24" style="flex:1; min-height:44px;">24 V</button>
+                    <button type="button" class="pill-btn" data-bus="48" style="flex:1; min-height:44px;">48 V</button>
                   </div>
-                  <select id="panelModelSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-solar-500 outline-none">
-                    <option value="400">400 W Monocrystalline Panel</option>
-                    <option value="450">450 W Monocrystalline Panel</option>
-                    <option value="550" selected>550 W Half-Cut Mono Panel (Standard)</option>
-                    <option value="600">600 W N-Type Bifacial Panel</option>
-                    <option value="custom">Custom Panel Wattage...</option>
-                  </select>
-                  <div id="customPanelWattsWrapper" class="hidden pt-1">
-                    <label for="customPanelWatts" class="block text-[11px] font-medium text-slate-600 mb-1">Custom Panel Watts (W)</label>
-                    <input id="customPanelWatts" type="number" min="50" max="1000" value="500" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-900" />
+                  <p class="helper-text">12V for small loads (&lt;1.5 kW), 24V for medium homes, 48V for heavy whole-home arrays.</p>
+                </div>
+
+                <!-- System Loss Factor -->
+                <div class="param-box">
+                  <label for="lossFactorInput" class="field-label">System Loss Factor (Multiplier)</label>
+                  <input id="lossFactorInput" type="number" step="0.05" min="1.0" max="2.0" value="1.30" class="input-control" />
+                  <p class="helper-text">EEE 556 standard multiplier is <strong>1.30</strong> to account for wiring, dust &amp; thermal losses.</p>
+                </div>
+
+                <!-- Overall System Efficiency -->
+                <div class="param-box">
+                  <label for="efficiencyInput" class="field-label">Overall System Efficiency (%)</label>
+                  <input id="efficiencyInput" type="number" step="1" min="50" max="95" value="75" class="input-control" />
+                  <p class="helper-text">Worst-case design efficiency (typically <strong>65%–75%</strong> per EEE 556 lecture notes).</p>
+                </div>
+
+                <!-- Battery Depth of Discharge -->
+                <div class="param-box">
+                  <label for="dodInput" class="field-label">Battery Depth of Discharge (DoD %)</label>
+                  <input id="dodInput" type="number" step="5" min="20" max="95" value="80" class="input-control" />
+                  <div id="dodPills" class="pill-group no-print">
+                    <button type="button" class="pill-btn" data-dod="50">Tubular Lead-Acid (50%)</button>
+                    <button type="button" class="pill-btn" data-dod="60">AGM / Gel (60%)</button>
+                    <button type="button" class="pill-btn active" data-dod="80">LiFePO4 / Deep-Cycle (80%)</button>
                   </div>
                 </div>
 
-                <!-- Battery Unit Selector -->
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                  <div class="flex items-center justify-between">
-                    <label for="batteryModelSelect" class="text-xs font-bold text-slate-800">Battery Unit Size</label>
-                    <span id="batteryUnitKwhBadge" class="text-[11px] font-medium text-slate-500">9.6 kWh / unit</span>
-                  </div>
-                  <select id="batteryModelSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-solar-500 outline-none">
-                    <option value="48_100">48V 100Ah Lithium Wall/Rack (4.8 kWh)</option>
-                    <option value="48_200" selected>48V 200Ah Lithium Wall/Rack (9.6 kWh)</option>
-                    <option value="24_100">24V 100Ah Lithium Battery (2.4 kWh)</option>
-                    <option value="24_200">24V 200Ah Lithium Battery (4.8 kWh)</option>
-                    <option value="12_200">12V 200Ah Tubular / Deep-Cycle (2.4 kWh)</option>
-                    <option value="custom">Custom Battery Unit...</option>
-                  </select>
-                  <div id="customBatteryWrapper" class="hidden grid grid-cols-2 gap-2 pt-1">
+                <!-- Days of Autonomy & Inverter Margin -->
+                <div class="param-box">
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                     <div>
-                      <label for="customBattVolt" class="block text-[11px] font-medium text-slate-600 mb-0.5">Unit Volts (V)</label>
-                      <select id="customBattVolt" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold">
-                        <option value="12">12 V</option>
-                        <option value="24">24 V</option>
-                        <option value="48" selected>48 V</option>
+                      <label for="autonomyInput" class="field-label">Autonomy (Days)</label>
+                      <input id="autonomyInput" type="number" step="0.5" min="0.5" max="7" value="1" class="input-control" />
+                    </div>
+                    <div>
+                      <label for="invMarginInput" class="field-label">Inverter Margin (%)</label>
+                      <input id="invMarginInput" type="number" step="5" min="10" max="60" value="30" class="input-control" />
+                    </div>
+                  </div>
+                  <p class="helper-text">Autonomy = backup days without sun. EEE 556 recommends <strong>25%–30%</strong> inverter headroom.</p>
+                </div>
+
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 3: COMMERCIAL HARDWARE RATINGS -->
+          <section class="card" aria-labelledby="sec3Title">
+            <div class="card-header">
+              <div>
+                <div class="card-title-wrap">
+                  <span class="step-badge">3</span>
+                  <h2 id="sec3Title" class="card-title">Commercial Hardware Ratings</h2>
+                </div>
+                <p class="card-subtitle">Specify individual solar panel and battery unit ratings available in the market.</p>
+              </div>
+            </div>
+
+            <div class="card-body">
+              <div class="form-grid-2">
+
+                <!-- Solar Panel Specs -->
+                <div class="param-box">
+                  <label for="panelWattsInput" class="field-label">Solar Panel Wattage (W)</label>
+                  <input id="panelWattsInput" type="number" step="5" min="50" max="800" value="250" class="input-control" />
+                  <div id="panelWattPills" class="pill-group no-print">
+                    <button type="button" class="pill-btn active" data-pw="250" data-vmp="30" data-imp="8.33">250 W</button>
+                    <button type="button" class="pill-btn" data-pw="350" data-vmp="34" data-imp="10.29">350 W</button>
+                    <button type="button" class="pill-btn" data-pw="400" data-vmp="34.2" data-imp="11.7">400 W</button>
+                    <button type="button" class="pill-btn" data-pw="550" data-vmp="41.8" data-imp="13.16">550 W</button>
+                  </div>
+
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;">
+                    <div>
+                      <label for="panelVmpInput" class="field-label">Panel Vmp (V)</label>
+                      <input id="panelVmpInput" type="number" step="0.1" min="10" max="80" value="30" class="input-control" />
+                    </div>
+                    <div>
+                      <label for="panelImpInput" class="field-label">Panel Imp (A)</label>
+                      <input id="panelImpInput" type="number" step="0.01" min="1" max="25" value="8.33" class="input-control" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Individual Battery Unit Specs -->
+                <div class="param-box">
+                  <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px;">
+                    <div>
+                      <label for="battUnitVoltSelect" class="field-label">Battery Unit (V)</label>
+                      <select id="battUnitVoltSelect" class="select-control">
+                        <option value="2">2 V Cell</option>
+                        <option value="6">6 V Unit</option>
+                        <option value="12" selected>12 V Unit</option>
+                        <option value="24">24 V Unit</option>
+                        <option value="48">48 V Unit</option>
                       </select>
                     </div>
                     <div>
-                      <label for="customBattAh" class="block text-[11px] font-medium text-slate-600 mb-0.5">Capacity (Ah)</label>
-                      <input id="customBattAh" type="number" min="20" max="1000" value="150" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                      <label for="battUnitAhInput" class="field-label">Unit Capacity (Ah)</label>
+                      <input id="battUnitAhInput" type="number" step="5" min="20" max="1500" value="200" class="input-control" />
                     </div>
                   </div>
-                </div>
-              </div>
 
-              <!-- Voltage Mismatch Warning / One-Click Fix Banner -->
-              <div id="voltageMismatchBanner" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
-                <div class="flex items-start gap-2.5">
-                  <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                  <div class="text-xs text-rose-900">
-                    <p class="font-bold">Battery Voltage Exceeds System Bus Voltage</p>
-                    <p id="voltageMismatchText" class="mt-0.5 text-rose-700">You selected a 48V battery unit, which cannot wire down to a 24V inverter system.</p>
+                  <div id="battAhPills" class="pill-group no-print">
+                    <button type="button" class="pill-btn" data-ah="100">100 Ah</button>
+                    <button type="button" class="pill-btn" data-ah="150">150 Ah</button>
+                    <button type="button" class="pill-btn active" data-ah="200">200 Ah</button>
+                    <button type="button" class="pill-btn" data-ah="220">220 Ah</button>
                   </div>
+                  <p id="unitEnergyHint" class="helper-text">Single unit energy: <strong>2.40 kWh</strong> (12 V × 200 Ah).</p>
                 </div>
-                <button id="fixVoltageMismatchBtn" type="button" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition">
-                  Fix Automatically
-                </button>
+
+              </div>
+
+              <!-- Bus Voltage Compatibility Alert -->
+              <div id="voltageAlert" class="alert-banner hidden" role="alert">
+                <div>
+                  <strong>Incompatible Battery &amp; Bus Voltage:</strong>
+                  <span id="voltageAlertText">Nominal bus voltage must be evenly divisible by battery unit voltage.</span>
+                </div>
+                <button id="fixBusBtn" type="button" class="btn btn-primary btn-sm no-print">Align Bus Voltage</button>
               </div>
             </div>
-
-          </div>
-        </section>
-
-      </div>
-
-      <!-- RIGHT COLUMN (5 cols on xl): Step 3 Shopping List & Blueprint -->
-      <div class="xl:col-span-5 space-y-6 xl:sticky xl:top-20">
-
-        <!-- Step 3 Header Card -->
-        <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 text-white rounded-2xl p-5 sm:p-6 shadow-xl border border-slate-800 print-break-inside-avoid">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-full bg-solar-500 text-slate-950 text-xs font-extrabold flex items-center justify-center">3</span>
-              <h2 class="text-base sm:text-lg font-extrabold tracking-tight">Your Exact Solar Shopping List</h2>
-            </div>
-            <span id="activeBusBadge" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-solar-500/20 text-solar-300 border border-solar-500/40">48V System</span>
-          </div>
-          <p class="text-xs text-slate-300 mt-1.5">Hand this exact specification to any solar vendor or technician to get accurate quotes.</p>
-
-          <!-- Architecture Advisory Alert (e.g., if 12V/24V selected for high wattage) -->
-          <div id="architectureAdvisoryBox" class="hidden mt-3.5 p-3 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs text-amber-200 flex items-start gap-2">
-            <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-            <span id="architectureAdvisoryText">For systems above 3.5 kW, a 48V architecture is strongly recommended to reduce thick DC cable losses and heat.</span>
-          </div>
-        </div>
-
-        <!-- 4 Hero Equipment Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-4 print-grid-2">
-
-          <!-- CARD 1: INVERTER -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 relative overflow-hidden print-break-inside-avoid">
-            <div class="absolute top-0 left-0 w-1.5 h-full bg-indigo-500"></div>
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">1. Hybrid Pure Sine Inverter</span>
-                <h3 id="resInverterTitle" class="text-xl font-extrabold text-slate-900 mt-0.5">5 kVA / 48V Inverter</h3>
-              </div>
-              <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-              </div>
-            </div>
-            <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
-              <div>
-                <span class="text-slate-500 block">Running Load</span>
-                <span id="resInverterRunning" class="font-bold text-slate-800">0 W (0.0 kVA)</span>
-              </div>
-              <div>
-                <span class="text-slate-500 block">Motor Surge Headroom</span>
-                <span id="resInverterSurge" class="font-bold text-slate-800">0 W peak</span>
-              </div>
-            </div>
-            <p id="resInverterNote" class="mt-2.5 text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-lg">
-              Includes 25% continuous safety margin + motor startup surge protection. Must be Pure Sine Wave.
-            </p>
-          </div>
-
-          <!-- CARD 2: SOLAR PANELS -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 relative overflow-hidden print-break-inside-avoid">
-            <div class="absolute top-0 left-0 w-1.5 h-full bg-solar-500"></div>
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-solar-700">2. Solar Panel Array</span>
-                <h3 id="resPanelsTitle" class="text-xl font-extrabold text-slate-900 mt-0.5">10 × 550W Panels (5.50 kWp)</h3>
-              </div>
-              <div class="w-10 h-10 rounded-xl bg-solar-50 text-solar-600 flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 11h18M9 4v14m6-14v14M8 21h8m-4-3v3"/></svg>
-              </div>
-            </div>
-            <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
-              <div>
-                <span class="text-slate-500 block">Roof String Wiring</span>
-                <span id="resPanelsWiring" class="font-bold text-slate-800">5 Series × 2 Parallel</span>
-              </div>
-              <div>
-                <span class="text-slate-500 block">Est. Roof Space Needed</span>
-                <span id="resPanelsArea" class="font-bold text-slate-800">~26 m² (280 sq ft)</span>
-              </div>
-            </div>
-            <p id="resPanelsNote" class="mt-2.5 text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-lg">
-              String Voc ~249V DC (cold-weather safe for standard 450V–500V high-voltage hybrid MPPTs).
-            </p>
-          </div>
-
-          <!-- CARD 3: BATTERY BANK -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 relative overflow-hidden print-break-inside-avoid">
-            <div class="absolute top-0 left-0 w-1.5 h-full bg-emerald-500"></div>
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">3. Battery Storage Bank</span>
-                <h3 id="resBatteryTitle" class="text-xl font-extrabold text-slate-900 mt-0.5">1 × 48V 200Ah (9.6 kWh)</h3>
-              </div>
-              <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 11v2m4-2v2"/></svg>
-              </div>
-            </div>
-            <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
-              <div>
-                <span class="text-slate-500 block">Battery Bank Wiring</span>
-                <span id="resBatteryWiring" class="font-bold text-slate-800">1 Series × 1 Parallel</span>
-              </div>
-              <div>
-                <span class="text-slate-500 block">Usable Energy & Runtime</span>
-                <span id="resBatteryRuntime" class="font-bold text-slate-800">8.16 kWh (~14 hrs)</span>
-              </div>
-            </div>
-            <p id="resBatteryNote" class="mt-2.5 text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-lg">
-              Safe C-rate check passed: Max solar charge current is well within battery BMS limits.
-            </p>
-          </div>
-
-          <!-- CARD 4: CHARGE CONTROLLER -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 relative overflow-hidden print-break-inside-avoid">
-            <div class="absolute top-0 left-0 w-1.5 h-full bg-sky-500"></div>
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-sky-700">4. MPPT Solar Charge Controller</span>
-                <h3 id="resControllerTitle" class="text-xl font-extrabold text-slate-900 mt-0.5">120A MPPT Controller</h3>
-              </div>
-              <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-              </div>
-            </div>
-            <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
-              <div>
-                <span class="text-slate-500 block">Min PV Input Voltage</span>
-                <span id="resControllerVoc" class="font-bold text-slate-800">Min 300V Voc MPPT</span>
-              </div>
-              <div>
-                <span class="text-slate-500 block">Calculated Array Amps</span>
-                <span id="resControllerAmps" class="font-bold text-slate-800">114.6 A @ 48V</span>
-              </div>
-            </div>
-            <p class="mt-2.5 text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-lg">
-              <strong>Note:</strong> Most modern hybrid inverters already include a built-in MPPT controller—verify its amperage & Voc rating before buying a separate unit.
-            </p>
-          </div>
+          </section>
 
         </div>
 
-        <!-- Expandable Step-by-Step Engineering Math Drawer -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside-avoid">
-          <button id="toggleMathDrawerBtn" type="button" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-              </div>
-              <div>
-                <span class="text-sm font-bold text-slate-900 block">Step-by-Step Math & Installer Verification</span>
-                <span class="text-xs text-slate-500">Inspect every formula and intermediate number behind your results</span>
-              </div>
-            </div>
-            <svg id="mathChevron" class="w-5 h-5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-          </button>
+        <!-- RIGHT COLUMN: HARDWARE RECOMMENDATIONS & WIRING BLUEPRINT -->
+        <div class="sticky-results">
 
-          <div id="mathDrawerContent" class="hidden px-5 pb-5 pt-2 border-t border-slate-100 space-y-3 text-xs text-slate-700">
-            <div id="mathStepsContainer" class="space-y-2.5 font-mono text-[11px] bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
-              <!-- Populated dynamically -->
+          <div class="results-hero">
+            <div class="results-hero-top">
+              <div>
+                <h2 style="font-size: 1.08rem; font-weight: 800;">Recommended Solar Equipment</h2>
+                <p style="font-size: 0.76rem; color: #94a3b8; margin-top: 2px;">Exact hardware shopping list &amp; installer wiring blueprint.</p>
+              </div>
+              <span id="heroBusBadge" class="bus-badge">24V DC Bus</span>
+            </div>
+
+            <div class="export-bar no-print">
+              <button id="copySummaryBtn" type="button" class="btn btn-solar">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                <span>Copy Shopping List</span>
+              </button>
+              <button id="printReportBtn" type="button" class="btn btn-dark">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
+                <span>Print / Save PDF</span>
+              </button>
             </div>
           </div>
-        </div>
 
-        <!-- Homeowner Buyer's Anti-Scam Checklist -->
-        <div class="bg-amber-50/80 rounded-2xl border border-amber-200/90 p-5 print-break-inside-avoid">
-          <h3 class="text-sm font-extrabold text-amber-950 flex items-center gap-2">
-            <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-            <span>Homeowner's Anti-Scam Buying Checklist</span>
-          </h3>
-          <ul class="mt-3 space-y-2 text-xs text-amber-900/90">
-            <li class="flex items-start gap-2">
-              <span class="font-bold text-amber-700">1.</span>
-              <span><strong>Verify True Panel Output:</strong> Insist on Tier-1 monocrystalline panels with a QR code / serial number on the back glass, and check that their total wattage matches your kWp target.</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="font-bold text-amber-700">2.</span>
-              <span><strong>Demand Pure Sine Wave Inverters:</strong> Never buy "Modified Sine Wave" inverters—they burn out fridge compressors, fans, and sensitive electronics.</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="font-bold text-amber-700">3.</span>
-              <span><strong>Safety Protection Breakers:</strong> Ensure your installer includes DC surge arrestors, DC circuit breakers (PV & battery), and proper copper earthing—not just bare wires twisted together.</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="font-bold text-amber-700">4.</span>
-              <span><strong>Battery Warranty & Cycle Life:</strong> For LiFePO4 lithium batteries, confirm at least a 5-year written warranty and built-in BMS communication with your hybrid inverter.</span>
-            </li>
-          </ul>
+          <!-- CARD 1: SOLAR PANEL ARRAY -->
+          <article class="result-card panels">
+            <div class="result-card-main">
+              <div class="result-card-top">
+                <div>
+                  <span class="result-tag">1. Solar Panel Array</span>
+                  <h3 id="resPanelHeadline" class="result-headline">21 × 250 W Panels (5,250 W)</h3>
+                </div>
+                <div class="result-icon-box" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 11h18M9 4v14m6-14v14M8 21h8m-4-3v3"/></svg>
+                </div>
+              </div>
+              <div id="resPanelWiringBadge" class="wiring-badge">Wiring: 3 in series × 7 parallel strings</div>
+              <div class="result-meta-grid">
+                <div>
+                  <span class="meta-label">Exact Calculated Array</span>
+                  <span id="resPanelExact" class="meta-val">5,226.67 W</span>
+                </div>
+                <div>
+                  <span class="meta-label">Array Operating Vmp / Imp</span>
+                  <span id="resPanelVi" class="meta-val">90.0 V / 58.3 A</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="formula-toggle-btn no-print" data-drawer="drawerPanels">
+              <span>Show Formula &amp; Steps</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div id="drawerPanels" class="formula-drawer hidden"></div>
+          </article>
+
+          <!-- CARD 2: BATTERY STORAGE BANK -->
+          <article class="result-card battery">
+            <div class="result-card-main">
+              <div class="result-card-top">
+                <div>
+                  <span class="result-tag">2. Battery Storage Bank</span>
+                  <h3 id="resBattHeadline" class="result-headline">12 × 12V 200Ah (28.80 kWh)</h3>
+                </div>
+                <div class="result-icon-box" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 11v2m4-2v2"/></svg>
+                </div>
+              </div>
+              <div id="resBattWiringBadge" class="wiring-badge">2 in series × 6 parallel strings = 12 batteries</div>
+              <div class="result-meta-grid">
+                <div>
+                  <span class="meta-label">Exact Required Capacity</span>
+                  <span id="resBattExact" class="meta-val">1,020.83 Ah @ 24V</span>
+                </div>
+                <div>
+                  <span class="meta-label">Installed Bank Capacity</span>
+                  <span id="resBattInstalled" class="meta-val">1,200 Ah (23.04 kWh usable)</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="formula-toggle-btn no-print" data-drawer="drawerBattery">
+              <span>Show Formula &amp; Steps</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div id="drawerBattery" class="formula-drawer hidden"></div>
+          </article>
+
+          <!-- CARD 3: MPPT CHARGE CONTROLLER -->
+          <article class="result-card controller">
+            <div class="result-card-main">
+              <div class="result-card-top">
+                <div>
+                  <span class="result-tag">3. MPPT Solar Charge Controller</span>
+                  <h3 id="resCcHeadline" class="result-headline">250 A MPPT Controller (24V)</h3>
+                </div>
+                <div class="result-icon-box" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                </div>
+              </div>
+              <div id="resCcBadge" class="wiring-badge">Max Array Charging Current: 218.75 A</div>
+              <div class="result-meta-grid">
+                <div>
+                  <span class="meta-label">At Installed PV Array</span>
+                  <span id="resCcInstalledAmps" class="meta-val">218.75 A @ 24V</span>
+                </div>
+                <div>
+                  <span class="meta-label">At Exact PV Array</span>
+                  <span id="resCcExactAmps" class="meta-val">217.78 A @ 24V</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="formula-toggle-btn no-print" data-drawer="drawerController">
+              <span>Show Formula &amp; Steps</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div id="drawerController" class="formula-drawer hidden"></div>
+          </article>
+
+          <!-- CARD 4: PURE SINE WAVE INVERTER -->
+          <article class="result-card inverter">
+            <div class="result-card-main">
+              <div class="result-card-top">
+                <div>
+                  <span class="result-tag">4. Pure Sine Wave Inverter</span>
+                  <h3 id="resInvHeadline" class="result-headline">4,160 W Min (5.0 kVA / 24V)</h3>
+                </div>
+                <div class="result-icon-box" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </div>
+              </div>
+              <div id="resInvBadge" class="wiring-badge">25%–30% Sizing Range: 4,000 W – 4,160 W</div>
+              <div class="result-meta-grid">
+                <div>
+                  <span class="meta-label">Connected AC Load</span>
+                  <span id="resInvAcLoad" class="meta-val">3,200 W (DC bypassed)</span>
+                </div>
+                <div>
+                  <span class="meta-label">Commercial Tier (0.8 PF)</span>
+                  <span id="resInvKva" class="meta-val">5.0 kVA / 4.2 kW</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="formula-toggle-btn no-print" data-drawer="drawerInverter">
+              <span>Show Formula &amp; Steps</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div id="drawerInverter" class="formula-drawer hidden"></div>
+          </article>
+
+          <!-- CARD 5: SERIES / PARALLEL PV ARRAY EXPLORER (EEE 556 EXAMPLE 1) -->
+          <article class="result-card" style="border-left-color: #d97706;">
+            <div class="result-card-main">
+              <div class="result-card-top">
+                <div>
+                  <span class="result-tag" style="color: #92400e;">5. Series / Parallel Array Explorer</span>
+                  <h3 id="resExplorerHeadline" class="result-headline">Series vs. Parallel Module Control</h3>
+                </div>
+                <div class="result-icon-box" style="background: #fef3c7; color: #92400e;" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </div>
+              </div>
+              <p style="font-size: 0.76rem; color: #475569; margin-top: 4px;">Compare pure Series (adds Voltage) vs. pure Parallel (adds Current) for your installed <strong id="expModCountLabel">21</strong> modules (<strong id="expModSpecLabel">30V, 8.33A</strong> each):</p>
+              <div class="result-meta-grid">
+                <div style="background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid #e2e8f0;">
+                  <span class="meta-label">All Modules in Series</span>
+                  <span id="resAllSeries" class="meta-val">630.0 V | 8.33 A | 5,250 W</span>
+                </div>
+                <div style="background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid #e2e8f0;">
+                  <span class="meta-label">All Modules in Parallel</span>
+                  <span id="resAllParallel" class="meta-val">30.0 V | 174.9 A | 5,250 W</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="formula-toggle-btn no-print" data-drawer="drawerExplorer">
+              <span>Show Formula &amp; Steps</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div id="drawerExplorer" class="formula-drawer hidden"></div>
+          </article>
+
         </div>
 
       </div>
     </div>
-
   </main>
 
-  <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 mt-12 py-6 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-      <p><strong>SolarHome Advisor</strong> — Independent Residential Solar Sizing Engine. Built for homeowners & technicians.</p>
-      <p>Calculations incorporate real-world wiring losses, inverter efficiency, temperature derating & motor startup surge factors.</p>
-    </div>
+  <footer class="app-footer no-print">
+    <strong>SolarHome Advisor</strong> — 100% Offline Standalone Residential Solar PV Sizing Calculator (EEE 556 Methodology). All calculations and saves stay on your device.
   </footer>
 
   <script>
-    // =========================================================================
-    // 1. DATA & PRESET DEFINITIONS
-    // =========================================================================
+    /* =========================================================================
+       1. PRESETS & DEFAULT STATE (EEE 556 TABLE 1 BENCHMARK AS INITIAL DEFAULT)
+       ========================================================================= */
+    const STORAGE_KEY = 'solarhome_advisor_offline_v1';
 
-    const LOCATION_PRESETS = {
-      lagos: { name: 'Lagos / Southwest', worst: 3.4, avg: 4.6 },
-      abuja: { name: 'Abuja / North-Central', worst: 4.0, avg: 5.2 },
-      kano: { name: 'Kano / Far North', worst: 5.2, avg: 6.0 },
-      ph: { name: 'Port Harcourt / South-South', worst: 3.1, avg: 4.1 },
-      enugu: { name: 'Enugu / Southeast', worst: 3.6, avg: 4.8 },
-      custom: { name: 'Custom Location', worst: 4.5, avg: 5.0 }
-    };
-
-    const PANEL_PRESETS = {
-      '400': { watts: 400, vmp: 34.2, voc: 41.0, isc: 12.3, areaM2: 1.95 },
-      '450': { watts: 450, vmp: 34.8, voc: 41.6, isc: 13.7, areaM2: 2.15 },
-      '550': { watts: 550, vmp: 41.8, voc: 49.8, isc: 13.9, areaM2: 2.58 },
-      '600': { watts: 600, vmp: 43.5, voc: 51.8, isc: 14.5, areaM2: 2.75 }
-    };
-
-    const BATTERY_PRESETS = {
-      '48_100': { volt: 48, ah: 100, label: '48V 100Ah Lithium' },
-      '48_200': { volt: 48, ah: 200, label: '48V 200Ah Lithium' },
-      '24_100': { volt: 24, ah: 100, label: '24V 100Ah Lithium' },
-      '24_200': { volt: 24, ah: 200, label: '24V 200Ah Lithium' },
-      '12_200': { volt: 12, ah: 200, label: '12V 200Ah Tubular/AGM' }
-    };
-
-    const COMMON_APPLIANCES = [
-      { id: 'led_bulb', category: 'lighting', name: 'LED Light Bulb', watts: 15, qty: 6, hours: 6, surge: 1.0, circuit: 'AC', atPeak: true, nightBackup: true, note: 'Standard energy-saving LED bulb' },
-      { id: 'ceiling_fan', category: 'lighting', name: 'Ceiling Fan', watts: 75, qty: 2, hours: 8, surge: 1.5, circuit: 'AC', atPeak: true, nightBackup: true, note: 'AC/DC ceiling fan' },
-      { id: 'standing_fan', category: 'lighting', name: 'Standing / Rechargeable Fan', watts: 60, qty: 2, hours: 8, surge: 1.3, circuit: 'AC', atPeak: true, nightBackup: true, note: 'Standard 16-inch standing fan' },
-      { id: 'security_light', category: 'lighting', name: 'Outdoor Security Floodlight', watts: 50, qty: 2, hours: 11, surge: 1.0, circuit: 'AC', atPeak: false, nightBackup: true, note: 'Dusk-to-dawn perimeter light' },
-      { id: 'smart_tv', category: 'entertainment', name: 'Smart LED TV + Decoder', watts: 120, qty: 1, hours: 6, surge: 1.1, circuit: 'AC', atPeak: true, nightBackup: true, note: '43"–55" LED TV & satellite box' },
-      { id: 'starlink', category: 'entertainment', name: 'Starlink / Wi-Fi Router', watts: 50, qty: 1, hours: 24, surge: 1.1, circuit: 'AC', atPeak: true, nightBackup: true, note: 'Always-on internet connectivity' },
-      { id: 'laptop', category: 'entertainment', name: 'Laptop / Home Office PC', watts: 65, qty: 1, hours: 8, surge: 1.1, circuit: 'AC', atPeak: true, nightBackup: true, note: 'Work laptop & monitor charger' },
-      { id: 'inv_fridge', category: 'cooling', name: 'Inverter Refrigerator', watts: 150, qty: 1, hours: 10, surge: 2.0, circuit: 'AC', atPeak: true, nightBackup: true, note: '24h plugged in (~10h active compressor)' },
-      { id: 'deep_freezer', category: 'cooling', name: 'Chest Deep Freezer', watts: 200, qty: 1, hours: 10, surge: 2.5, circuit: 'AC', atPeak: true, nightBackup: true, note: '24h plugged in (~10h active compressor)' },
-      { id: 'inv_ac_15', category: 'cooling', name: '1.5 HP Inverter Split AC', watts: 1100, qty: 1, hours: 6, surge: 1.5, circuit: 'AC', atPeak: true, nightBackup: true, note: 'Energy-efficient inverter AC unit' },
-      { id: 'microwave', category: 'heavy', name: 'Microwave Oven', watts: 1200, qty: 1, hours: 0.3, surge: 1.2, circuit: 'AC', atPeak: false, nightBackup: false, note: '~20 mins daily warming (daytime)' },
-      { id: 'washing_machine', category: 'heavy', name: 'Washing Machine', watts: 500, qty: 1, hours: 1.0, surge: 2.0, circuit: 'AC', atPeak: false, nightBackup: false, note: 'Daytime laundry cycle' },
-      { id: 'water_pump', category: 'heavy', name: '1 HP Surface / Borehole Pump', watts: 750, qty: 1, hours: 0.5, surge: 3.0, circuit: 'AC', atPeak: false, nightBackup: false, note: '30 mins tank fill (run during sunny hours)' },
-      { id: 'electric_iron', category: 'heavy', name: 'Pressing Iron', watts: 1200, qty: 1, hours: 0.5, surge: 1.0, circuit: 'AC', atPeak: false, nightBackup: false, note: '30 mins daily ironing (daytime)' }
-    ];
-
-    const HOME_TEMPLATES = {
-      studio: {
-        name: '1-Bed / Studio Flat',
-        chemistry: 'lifepo4',
-        autonomy: '1',
-        panelModel: '550',
-        batteryModel: '24_200',
+    const PRESETS = {
+      flat1br: {
+        name: '1-Bedroom Flat',
+        psh: 5.2,
+        lossFactor: 1.30,
+        efficiency: 75,
+        busVoltage: 24,
+        dod: 80,
+        autonomy: 1,
+        invMargin: 30,
+        panelWatts: 400,
+        panelVmp: 34.2,
+        panelImp: 11.7,
+        battUnitVolt: 12,
+        battUnitAh: 200,
         appliances: [
-          { name: 'LED Light Bulbs', mode: 'W', watts: 15, volts: 230, amps: 0.07, kva: 0.015, pf: 0.9, qty: 5, hours: 6, surge: 1.0, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Standing / Ceiling Fans', mode: 'W', watts: 65, volts: 230, amps: 0.28, kva: 0.065, pf: 0.9, qty: 2, hours: 8, surge: 1.4, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Smart LED TV & Decoder', mode: 'W', watts: 110, volts: 230, amps: 0.48, kva: 0.11, pf: 0.9, qty: 1, hours: 5, surge: 1.1, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Laptop & Wi-Fi Router', mode: 'W', watts: 65, volts: 230, amps: 0.28, kva: 0.065, pf: 0.9, qty: 1, hours: 8, surge: 1.1, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Bedside / Small Inverter Fridge', mode: 'W', watts: 120, volts: 230, amps: 0.52, kva: 0.12, pf: 0.85, qty: 1, hours: 9, surge: 2.0, circuit: 'AC', atPeak: true, nightBackup: true }
+          { name: 'LED Light Bulbs', mode: 'W', watts: 15, volts: 230, amps: 0.07, qty: 6, hours: 6, circuit: 'AC' },
+          { name: 'Ceiling Fans', mode: 'W', watts: 75, volts: 230, amps: 0.33, qty: 2, hours: 8, circuit: 'AC' },
+          { name: 'Smart LED TV & Decoder', mode: 'W', watts: 120, volts: 230, amps: 0.52, qty: 1, hours: 6, circuit: 'AC' },
+          { name: 'Refrigerator (12h active compressor)', mode: 'W', watts: 150, volts: 230, amps: 0.65, qty: 1, hours: 12, circuit: 'AC' },
+          { name: 'Phone & Laptop Chargers', mode: 'W', watts: 65, volts: 230, amps: 0.28, qty: 2, hours: 5, circuit: 'AC' },
+          { name: 'DC Wi-Fi Router (Direct 12V/24V)', mode: 'VA', watts: 24, volts: 12, amps: 2.0, qty: 1, hours: 24, circuit: 'DC' }
         ]
       },
-      bungalow: {
-        name: '3-Bed Family Bungalow',
-        chemistry: 'lifepo4',
-        autonomy: '1',
-        panelModel: '550',
-        batteryModel: '48_200',
+      duplex3br: {
+        name: '3-Bedroom Duplex',
+        psh: 5.2,
+        lossFactor: 1.30,
+        efficiency: 75,
+        busVoltage: 48,
+        dod: 80,
+        autonomy: 1,
+        invMargin: 30,
+        panelWatts: 550,
+        panelVmp: 41.8,
+        panelImp: 13.16,
+        battUnitVolt: 12,
+        battUnitAh: 200,
         appliances: [
-          { name: 'Whole-Home LED Lights', mode: 'W', watts: 15, volts: 230, amps: 0.07, kva: 0.015, pf: 0.9, qty: 12, hours: 6, surge: 1.0, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Ceiling & Standing Fans', mode: 'W', watts: 75, volts: 230, amps: 0.33, kva: 0.075, pf: 0.9, qty: 4, hours: 8, surge: 1.5, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Smart TV, Soundbar & Router', mode: 'W', watts: 150, volts: 230, amps: 0.65, kva: 0.15, pf: 0.9, qty: 1, hours: 6, surge: 1.1, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Inverter Fridge / Freezer', mode: 'W', watts: 180, volts: 230, amps: 0.78, kva: 0.18, pf: 0.85, qty: 1, hours: 10, surge: 2.2, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: '1.5 HP Inverter Split AC (Master)', mode: 'W', watts: 1100, volts: 230, amps: 4.78, kva: 1.1, pf: 0.9, qty: 1, hours: 5, surge: 1.5, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Washing Machine (Daytime)', mode: 'W', watts: 500, volts: 230, amps: 2.17, kva: 0.5, pf: 0.85, qty: 1, hours: 1, surge: 2.0, circuit: 'AC', atPeak: false, nightBackup: false },
-          { name: '1 HP Water Pump (Daytime Fill)', mode: 'W', watts: 750, volts: 230, amps: 3.26, kva: 0.75, pf: 0.8, qty: 1, hours: 0.5, surge: 3.0, circuit: 'AC', atPeak: false, nightBackup: false }
+          { name: 'Indoor & Outdoor LED Lights', mode: 'W', watts: 15, volts: 230, amps: 0.07, qty: 16, hours: 7, circuit: 'AC' },
+          { name: 'Ceiling Fans', mode: 'W', watts: 75, volts: 230, amps: 0.33, qty: 5, hours: 8, circuit: 'AC' },
+          { name: '1.5 HP Inverter Split ACs', mode: 'W', watts: 1100, volts: 230, amps: 4.78, qty: 2, hours: 6, circuit: 'AC' },
+          { name: 'Double-Door Fridge (12h active)', mode: 'W', watts: 200, volts: 230, amps: 0.87, qty: 1, hours: 12, circuit: 'AC' },
+          { name: 'Chest Deep Freezer (10h active)', mode: 'W', watts: 220, volts: 230, amps: 0.96, qty: 1, hours: 10, circuit: 'AC' },
+          { name: 'TV & Home Entertainment', mode: 'W', watts: 180, volts: 230, amps: 0.78, qty: 1, hours: 6, circuit: 'AC' },
+          { name: 'Washing Machine / Water Pump', mode: 'W', watts: 750, volts: 230, amps: 3.26, qty: 1, hours: 1, circuit: 'AC' }
         ]
       },
-      duplex: {
-        name: '4-Bed Duplex / Full Home',
-        chemistry: 'lifepo4',
-        autonomy: '1',
-        panelModel: '550',
-        batteryModel: '48_200',
+      eee556: {
+        name: 'EEE 556 Table 1 Example',
+        psh: 6.5,
+        lossFactor: 1.30,
+        efficiency: 75,
+        busVoltage: 24,
+        dod: 80,
+        autonomy: 1,
+        invMargin: 30,
+        panelWatts: 250,
+        panelVmp: 30,
+        panelImp: 8.33,
+        battUnitVolt: 12,
+        battUnitAh: 200,
         appliances: [
-          { name: 'Indoor & Outdoor LED Bulbs', mode: 'W', watts: 15, volts: 230, amps: 0.07, kva: 0.015, pf: 0.9, qty: 20, hours: 7, surge: 1.0, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Ceiling Fans', mode: 'W', watts: 75, volts: 230, amps: 0.33, kva: 0.075, pf: 0.9, qty: 6, hours: 8, surge: 1.5, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Smart TVs, Starlink & CCTV', mode: 'W', watts: 220, volts: 230, amps: 0.96, kva: 0.22, pf: 0.9, qty: 1, hours: 10, surge: 1.1, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Double-Door Fridge + Deep Freezer', mode: 'W', watts: 200, volts: 230, amps: 0.87, kva: 0.2, pf: 0.85, qty: 2, hours: 10, surge: 2.3, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: '1.5 HP Inverter Split ACs', mode: 'W', watts: 1100, volts: 230, amps: 4.78, kva: 1.1, pf: 0.9, qty: 2, hours: 6, surge: 1.5, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Microwave & Kitchen Blender', mode: 'W', watts: 1200, volts: 230, amps: 5.22, kva: 1.2, pf: 0.95, qty: 1, hours: 0.4, surge: 1.3, circuit: 'AC', atPeak: false, nightBackup: false },
-          { name: '1.5 HP Borehole Pump (Daytime)', mode: 'W', watts: 1100, volts: 230, amps: 4.78, kva: 1.1, pf: 0.8, qty: 1, hours: 0.6, surge: 3.0, circuit: 'AC', atPeak: false, nightBackup: false }
+          { name: 'Iron', mode: 'W', watts: 1200, volts: 230, amps: 5.22, qty: 1, hours: 3, circuit: 'AC' },
+          { name: 'Fridge', mode: 'W', watts: 300, volts: 230, amps: 1.30, qty: 2, hours: 12, circuit: 'AC' },
+          { name: 'Bulbs', mode: 'W', watts: 20, volts: 230, amps: 0.09, qty: 10, hours: 8, circuit: 'AC' },
+          { name: 'AC', mode: 'W', watts: 400, volts: 230, amps: 1.74, qty: 3, hours: 6, circuit: 'AC' }
         ]
       },
-      office: {
-        name: 'Remote Work / Home Office',
-        chemistry: 'lifepo4',
-        autonomy: '1.5',
-        panelModel: '550',
-        batteryModel: '48_100',
+      eee556hw: {
+        name: 'EEE 556 Homework',
+        psh: 6.5,
+        lossFactor: 1.30,
+        efficiency: 75,
+        busVoltage: 12,
+        dod: 80,
+        autonomy: 2,
+        invMargin: 30,
+        panelWatts: 250,
+        panelVmp: 30,
+        panelImp: 8.33,
+        battUnitVolt: 12,
+        battUnitAh: 200,
         appliances: [
-          { name: 'Office LED Panel Lights', mode: 'W', watts: 20, volts: 230, amps: 0.09, kva: 0.02, pf: 0.9, qty: 4, hours: 9, surge: 1.0, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Workstation PC + Dual Monitors', mode: 'W', watts: 240, volts: 230, amps: 1.04, kva: 0.24, pf: 0.9, qty: 1, hours: 10, surge: 1.2, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Starlink Dish + Fiber Backup Router', mode: 'W', watts: 65, volts: 230, amps: 0.28, kva: 0.065, pf: 0.9, qty: 1, hours: 24, surge: 1.1, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Ceiling / Standing Fan', mode: 'W', watts: 70, volts: 230, amps: 0.30, kva: 0.07, pf: 0.9, qty: 2, hours: 10, surge: 1.4, circuit: 'AC', atPeak: true, nightBackup: true },
-          { name: 'Office Mini-Fridge', mode: 'W', watts: 110, volts: 230, amps: 0.48, kva: 0.11, pf: 0.85, qty: 1, hours: 9, surge: 2.0, circuit: 'AC', atPeak: true, nightBackup: true }
+          { name: 'Fluorescent Lamp (Electronic Ballast)', mode: 'W', watts: 40, volts: 230, amps: 0.17, qty: 1, hours: 4, circuit: 'AC' },
+          { name: 'Standing / Ceiling Fan', mode: 'W', watts: 100, volts: 230, amps: 0.43, qty: 1, hours: 2, circuit: 'AC' },
+          { name: 'Refrigerator (12h active compressor)', mode: 'W', watts: 175, volts: 230, amps: 0.76, qty: 1, hours: 12, circuit: 'AC' }
         ]
       }
     };
 
-    // =========================================================================
-    // 2. APPLICATION STATE
-    // =========================================================================
-
-    let appState = {
-      activeTemplate: 'bungalow',
-      appliances: [],
-      locationKey: 'abuja',
-      seasonMode: 'worst', // 'worst' | 'avg'
-      psh: 4.0,
-      chemistry: 'lifepo4', // 'lifepo4' | 'tubular'
-      autonomyDays: 1,
-      systemVoltageMode: 'auto', // 'auto' | '12' | '24' | '48'
-      panelModel: '550',
-      customPanelWatts: 500,
-      batteryModel: '48_200',
-      customBattVolt: 48,
-      customBattAh: 150,
-      mathDrawerOpen: false
+    let state = {
+      activePreset: 'eee556',
+      psh: 6.5,
+      lossFactor: 1.30,
+      efficiency: 75,
+      busVoltage: 24,
+      dod: 80,
+      autonomy: 1,
+      invMargin: 30,
+      panelWatts: 250,
+      panelVmp: 30,
+      panelImp: 8.33,
+      battUnitVolt: 12,
+      battUnitAh: 200,
+      appliances: []
     };
 
-    let uidCounter = 1;
-    function nextId() {
-      return 'app_' + (uidCounter++);
-    }
+    let rowUid = 1;
+    let latestResults = null;
 
-    // =========================================================================
-    // 3. UI HELPERS (TOASTS & CONFIRM MODAL)
-    // =========================================================================
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const toast = document.createElement('div');
-      const colors = {
-        success: 'bg-emerald-900 text-white border-emerald-700',
-        error: 'bg-rose-900 text-white border-rose-700',
-        info: 'bg-slate-900 text-white border-slate-700'
-      };
-      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold flex items-center justify-between gap-3 transition-all duration-200 ${colors[type] || colors.info}`;
-      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(6px)';
-        setTimeout(() => toast.remove(), 200);
-      }, 3200);
-    }
-
-    let confirmCallback = null;
-    function openConfirmModal(title, message, onConfirm) {
-      document.getElementById('confirmModalTitle').textContent = title;
-      document.getElementById('confirmModalMessage').textContent = message;
-      confirmCallback = onConfirm;
-      const modal = document.getElementById('confirmModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeConfirmModal() {
-      const modal = document.getElementById('confirmModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      confirmCallback = null;
+    function createId() {
+      return 'item_' + (rowUid++);
     }
 
     function escapeHtml(str) {
@@ -906,192 +1653,172 @@
         .replace(/"/g, '&quot;');
     }
 
-    // =========================================================================
-    // 4. APPLIANCE POWER & ROW MANAGEMENT
-    // =========================================================================
+    /* =========================================================================
+       2. SAFE LOCALSTORAGE PERSISTENCE & UI FEEDBACK
+       ========================================================================= */
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota or private mode restrictions
+      }
+    }
 
-    function getRowWatts(item) {
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.appliances)) {
+            state = Object.assign({}, state, parsed);
+            state.appliances = state.appliances.map(a => Object.assign({ id: createId() }, a));
+            return true;
+          }
+        }
+      } catch (e) {
+        // Fallback to default preset
+      }
+      return false;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast ' + (type === 'success' ? 'success' : type === 'error' ? 'error' : '');
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    let pendingConfirm = null;
+    function showConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      pendingConfirm = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function hideConfirm() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      pendingConfirm = null;
+    }
+
+    /* =========================================================================
+       3. APPLIANCE LIST MANAGEMENT
+       ========================================================================= */
+    function getItemUnitWatts(item) {
       if (item.mode === 'VA') {
         return Math.max(0, (Number(item.volts) || 0) * (Number(item.amps) || 0));
-      }
-      if (item.mode === 'KVA') {
-        return Math.max(0, (Number(item.kva) || 0) * 1000 * (Number(item.pf) || 0.85));
       }
       return Math.max(0, Number(item.watts) || 0);
     }
 
-    function loadTemplate(templateKey, silent = false) {
-      const tpl = HOME_TEMPLATES[templateKey];
-      if (!tpl) return;
-      appState.activeTemplate = templateKey;
-      appState.chemistry = tpl.chemistry;
-      appState.autonomyDays = parseFloat(tpl.autonomy);
-      appState.panelModel = tpl.panelModel;
-      appState.batteryModel = tpl.batteryModel;
-      appState.systemVoltageMode = 'auto';
-
-      appState.appliances = tpl.appliances.map(a => ({
-        id: nextId(),
-        ...a
-      }));
+    function applyPreset(presetKey, silent = false) {
+      const p = PRESETS[presetKey];
+      if (!p) return;
+      state.activePreset = presetKey;
+      state.psh = p.psh;
+      state.lossFactor = p.lossFactor;
+      state.efficiency = p.efficiency;
+      state.busVoltage = p.busVoltage;
+      state.dod = p.dod;
+      state.autonomy = p.autonomy;
+      state.invMargin = p.invMargin;
+      state.panelWatts = p.panelWatts;
+      state.panelVmp = p.panelVmp;
+      state.panelImp = p.panelImp;
+      state.battUnitVolt = p.battUnitVolt;
+      state.battUnitAh = p.battUnitAh;
+      state.appliances = p.appliances.map(a => Object.assign({ id: createId() }, a));
 
       syncControlsFromState();
       renderAppliances();
-      recalculateAll();
-
-      // Highlight active template button
-      document.querySelectorAll('.template-btn').forEach(btn => {
-        if (btn.dataset.template === templateKey) {
-          btn.classList.add('border-2', 'border-solar-500', 'bg-solar-50/40');
-          btn.classList.remove('border', 'border-slate-200');
-        } else {
-          btn.classList.remove('border-2', 'border-solar-500', 'bg-solar-50/40');
-          btn.classList.add('border', 'border-slate-200');
-        }
-      });
+      recalculate();
+      saveState();
 
       if (!silent) {
-        showToast(`Loaded "${tpl.name}" preset`, 'success');
+        showToast('Loaded preset: ' + p.name, 'success');
       }
-    }
-
-    function addApplianceItem(preset) {
-      const newItem = {
-        id: nextId(),
-        name: preset.name || 'Custom Appliance',
-        mode: 'W',
-        watts: preset.watts || 100,
-        volts: 230,
-        amps: Number(((preset.watts || 100) / 230).toFixed(2)),
-        kva: Number(((preset.watts || 100) / 1000).toFixed(2)),
-        pf: 0.9,
-        qty: preset.qty || 1,
-        hours: preset.hours !== undefined ? preset.hours : 4,
-        surge: preset.surge || 1.0,
-        circuit: preset.circuit || 'AC',
-        atPeak: preset.atPeak !== undefined ? preset.atPeak : true,
-        nightBackup: preset.nightBackup !== undefined ? preset.nightBackup : true
-      };
-      appState.appliances.push(newItem);
-      renderAppliances();
-      recalculateAll();
     }
 
     function renderAppliances() {
-      const container = document.getElementById('applianceListContainer');
-      if (appState.appliances.length === 0) {
-        container.innerHTML = `
-          <div class="p-8 text-center">
-            <p class="text-sm font-semibold text-slate-700">No appliances added yet.</p>
-            <p class="text-xs text-slate-500 mt-1">Click "Quick-Add Common Appliance" above or pick a home preset to begin.</p>
-          </div>
-        `;
+      const listEl = document.getElementById('applianceList');
+      if (state.appliances.length === 0) {
+        listEl.innerHTML = '<div style="padding: 28px 18px; text-align: center; color: #64748b; font-size: 0.85rem;">No appliances in schedule. Tap <strong>+ Add Appliance</strong> above or select a household preset.</div>';
         return;
       }
 
-      container.innerHTML = appState.appliances.map((item, idx) => {
-        const unitW = getRowWatts(item);
-        const totalRowW = unitW * (Number(item.qty) || 0);
-        const dailyRowWh = totalRowW * (Number(item.hours) || 0);
+      listEl.innerHTML = state.appliances.map((item, index) => {
+        const unitW = getItemUnitWatts(item);
+        const qty = Math.max(0, Number(item.qty) || 0);
+        const hours = Math.max(0, Number(item.hours) || 0);
+        const rowWh = unitW * qty * hours;
 
-        let ratingInputsHtml = '';
-        if (item.mode === 'W') {
-          ratingInputsHtml = `
-            <div class="flex items-center gap-1">
-              <input type="number" min="0" step="1" value="${item.watts}" data-id="${item.id}" data-field="watts"
-                class="app-input w-20 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-900 focus:border-solar-500 outline-none" />
-              <span class="text-[11px] font-semibold text-slate-500">W</span>
-            </div>
-          `;
-        } else if (item.mode === 'VA') {
-          ratingInputsHtml = `
-            <div class="flex items-center gap-1">
-              <input type="number" min="0" step="1" value="${item.volts}" data-id="${item.id}" data-field="volts"
-                class="app-input w-14 rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-slate-900 focus:border-solar-500 outline-none" title="Volts" />
-              <span class="text-[10px] text-slate-400">V×</span>
-              <input type="number" min="0" step="0.1" value="${item.amps}" data-id="${item.id}" data-field="amps"
-                class="app-input w-14 rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-slate-900 focus:border-solar-500 outline-none" title="Amps" />
-              <span class="text-[10px] text-slate-500">A</span>
-            </div>
-          `;
-        } else {
-          ratingInputsHtml = `
-            <div class="flex items-center gap-1">
-              <input type="number" min="0" step="0.1" value="${item.kva}" data-id="${item.id}" data-field="kva"
-                class="app-input w-14 rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-slate-900 focus:border-solar-500 outline-none" title="kVA" />
-              <span class="text-[10px] text-slate-400">kVA×</span>
-              <input type="number" min="0.1" max="1" step="0.05" value="${item.pf}" data-id="${item.id}" data-field="pf"
-                class="app-input w-12 rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-slate-900 focus:border-solar-500 outline-none" title="Power Factor" />
-            </div>
-          `;
-        }
+        const ratingInputHtml = item.mode === 'VA'
+          ? `<div class="va-pair">
+               <input type="number" step="0.1" min="0" value="${item.volts}" data-id="${item.id}" data-field="volts" class="input-control app-field" aria-label="Volts" placeholder="V" />
+               <input type="number" step="0.01" min="0" value="${item.amps}" data-id="${item.id}" data-field="amps" class="input-control app-field" aria-label="Amps" placeholder="A" />
+             </div>
+             <div class="computed-watts-hint">= ${unitW.toFixed(1)} W per unit</div>`
+          : `<input type="number" step="1" min="0" value="${item.watts}" data-id="${item.id}" data-field="watts" class="input-control app-field" aria-label="Watts" />`;
+
+        const circuitHint = item.circuit === 'DC'
+          ? '<span class="dc-bypass-tag">Bypasses Inverter</span>'
+          : '';
 
         return `
-          <div class="p-4 sm:px-6 hover:bg-slate-50/70 transition space-y-3" data-row-id="${item.id}">
-            <!-- Row Top: Name, Format Selector, Delete -->
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 flex-1 min-w-[200px]">
-                <span class="text-xs font-bold text-slate-400 w-5">${idx + 1}.</span>
-                <input type="text" value="${escapeHtml(item.name)}" data-id="${item.id}" data-field="name"
-                  class="app-input flex-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-solar-500 bg-transparent focus:bg-white px-2 py-1 text-sm font-bold text-slate-900 outline-none transition" />
+          <div class="appliance-row" data-row-id="${item.id}">
+            <div class="row-top">
+              <div class="row-name-group">
+                <span class="row-index">${index + 1}.</span>
+                <input type="text" value="${escapeHtml(item.name)}" data-id="${item.id}" data-field="name" class="input-control app-field" aria-label="Appliance Name" />
               </div>
-
-              <div class="flex items-center gap-2">
-                <select data-id="${item.id}" data-field="mode" class="app-input rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700 outline-none no-print" title="Power input unit">
-                  <option value="W" ${item.mode === 'W' ? 'selected' : ''}>Watts (W)</option>
-                  <option value="VA" ${item.mode === 'VA' ? 'selected' : ''}>Volts × Amps</option>
-                  <option value="KVA" ${item.mode === 'KVA' ? 'selected' : ''}>kVA × PF</option>
-                </select>
-
-                <span class="text-xs font-extrabold text-slate-900 bg-solar-100/80 text-solar-900 px-2.5 py-1 rounded-lg">
-                  ${(dailyRowWh / 1000).toFixed(2)} kWh/d
-                </span>
-
-                <button type="button" data-delete-id="${item.id}" class="delete-row-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition no-print" title="Remove appliance">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              <div class="row-actions">
+                <span class="row-energy-pill" data-row-energy="${item.id}">${Math.round(rowWh).toLocaleString()} Wh (${(rowWh / 1000).toFixed(2)} kWh)</span>
+                <button type="button" class="icon-btn duplicate no-print" data-dup-id="${item.id}" title="Duplicate row" aria-label="Duplicate appliance">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                </button>
+                <button type="button" class="icon-btn delete no-print" data-del-id="${item.id}" title="Remove row" aria-label="Remove appliance">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                 </button>
               </div>
             </div>
 
-            <!-- Row Bottom: Rating, Qty, Hours, Circuit, Toggles -->
-            <div class="pl-0 sm:pl-7 flex flex-wrap items-center gap-x-4 gap-y-2.5 text-xs">
+            <div class="row-fields-grid">
               <div>
-                <span class="block text-[10px] font-semibold uppercase text-slate-400 mb-0.5">Rating</span>
-                ${ratingInputsHtml}
-              </div>
-
-              <div>
-                <span class="block text-[10px] font-semibold uppercase text-slate-400 mb-0.5">Qty</span>
-                <input type="number" min="1" max="200" step="1" value="${item.qty}" data-id="${item.id}" data-field="qty"
-                  class="app-input w-14 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-900 focus:border-solar-500 outline-none" />
-              </div>
-
-              <div>
-                <span class="block text-[10px] font-semibold uppercase text-slate-400 mb-0.5">Active Hrs/Day</span>
-                <input type="number" min="0" max="24" step="0.1" value="${item.hours}" data-id="${item.id}" data-field="hours"
-                  class="app-input w-16 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-900 focus:border-solar-500 outline-none" />
-              </div>
-
-              <div>
-                <span class="block text-[10px] font-semibold uppercase text-slate-400 mb-0.5">Circuit</span>
-                <select data-id="${item.id}" data-field="circuit" class="app-input rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none">
-                  <option value="AC" ${item.circuit === 'AC' ? 'selected' : ''}>AC Plug</option>
-                  <option value="DC" ${item.circuit === 'DC' ? 'selected' : ''}>DC Direct</option>
+                <label class="field-label">Input Format</label>
+                <select data-id="${item.id}" data-field="mode" class="select-control app-field">
+                  <option value="W" ${item.mode === 'W' ? 'selected' : ''}>Watts (W)</option>
+                  <option value="VA" ${item.mode === 'VA' ? 'selected' : ''}>Volts × Amps</option>
                 </select>
               </div>
 
-              <div class="flex items-center gap-3 pt-2 sm:pt-3.5">
-                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Include in simultaneous peak inverter load">
-                  <input type="checkbox" data-id="${item.id}" data-field="atPeak" ${item.atPeak ? 'checked' : ''}
-                    class="app-input w-4 h-4 rounded border-slate-300 text-solar-600 focus:ring-solar-500" />
-                  <span class="text-[11px] font-semibold text-slate-700">On at Peak?</span>
-                </label>
+              <div>
+                <label class="field-label">${item.mode === 'VA' ? 'Volts (V) × Amps (A)' : 'Power Rating (W)'}</label>
+                ${ratingInputHtml}
+              </div>
 
-                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Include in overnight/outage battery bank calculation">
-                  <input type="checkbox" data-id="${item.id}" data-field="nightBackup" ${item.nightBackup ? 'checked' : ''}
-                    class="app-input w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
-                  <span class="text-[11px] font-semibold text-slate-700">Night Battery?</span>
-                </label>
+              <div>
+                <label class="field-label">Qty</label>
+                <input type="number" step="1" min="1" value="${item.qty}" data-id="${item.id}" data-field="qty" class="input-control app-field" />
+              </div>
+
+              <div>
+                <label class="field-label">Hours/Day</label>
+                <input type="number" step="0.1" min="0" max="24" value="${item.hours}" data-id="${item.id}" data-field="hours" class="input-control app-field" />
+              </div>
+
+              <div>
+                <label class="field-label">Circuit Type</label>
+                <select data-id="${item.id}" data-field="circuit" class="select-control app-field">
+                  <option value="AC" ${item.circuit === 'AC' ? 'selected' : ''}>AC (via Inverter)</option>
+                  <option value="DC" ${item.circuit === 'DC' ? 'selected' : ''}>DC (Direct)</option>
+                </select>
+                ${circuitHint}
               </div>
             </div>
           </div>
@@ -1099,655 +1826,641 @@
       }).join('');
     }
 
-    // =========================================================================
-    // 5. ENGINEERING SIZING ENGINE
-    // =========================================================================
-
-    function selectCommercialInverterKva(requiredWatts, peakSurgeWatts) {
-      // Standard commercial inverter kVA tiers (assuming 0.8–0.9 PF and 2x 5-second surge rating)
-      const standardTiers = [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30];
-      const minKvaContinuous = requiredWatts / 850; // conservative 0.85 effective watt/VA ratio
-      const minKvaSurge = peakSurgeWatts / 1700;    // inverter 2x surge capability
-      const targetKva = Math.max(minKvaContinuous, minKvaSurge, 1);
-
-      for (const tier of standardTiers) {
-        if (tier >= targetKva) return tier;
+    /* =========================================================================
+       4. EEE 556 CALCULATION ENGINE (NORMALIZED TO WATT-HOURS)
+       ========================================================================= */
+    function selectStandardMpptAmps(amps) {
+      const tiers = [10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300];
+      for (const t of tiers) {
+        if (t >= amps) return t;
       }
-      return Math.ceil(targetKva / 5) * 5;
+      return Math.ceil(amps / 50) * 50;
     }
 
-    function selectCommercialControllerAmps(rawAmps) {
-      const standardAmps = [20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300];
-      for (const amp of standardAmps) {
-        if (amp >= rawAmps) return amp;
+    function computePanelStringLayout(totalModules, busVoltage, panelVmp) {
+      if (totalModules <= 0) {
+        return { ns: 0, np: 0, arrayVmp: 0, arrayImp: 0, note: 'No modules required' };
       }
-      return Math.ceil(rawAmps / 50) * 50;
+      // Target nominal string Vmp matched to or cleanly above busVoltage for MPPT buck operation
+      const targetNs = Math.max(1, Math.round(busVoltage / Math.max(10, panelVmp)));
+      let bestNs = 1;
+
+      // Prefer an exact divisor of totalModules closest to targetNs (e.g., 21 modules -> 3S x 7P)
+      let minDiff = Infinity;
+      for (let d = 1; d <= totalModules; d++) {
+        if (totalModules % d === 0) {
+          const diff = Math.abs(d - targetNs);
+          if (diff < minDiff) {
+            minDiff = diff;
+            bestNs = d;
+          }
+        }
+      }
+      const np = totalModules / bestNs;
+      return {
+        ns: bestNs,
+        np: np,
+        arrayVmp: bestNs * panelVmp,
+        note: `${bestNs} in series × ${np} parallel string${np > 1 ? 's' : ''}`
+      };
     }
 
-    function recalculateAll() {
-      // 1. Aggregate Load Metrics
+    function recalculate() {
+      // 1. Load & Energy Estimation
+      let totalAcWatts = 0;
+      let totalDcWatts = 0;
       let totalDailyWh = 0;
-      let acDailyWh = 0;
-      let dcDailyWh = 0;
-      let nightBatteryWh = 0;
-      let peakRunningAcWatts = 0;
-      let peakRunningTotalWatts = 0;
-      let maxSingleMotorSurgeDelta = 0;
 
-      appState.appliances.forEach(item => {
-        const unitW = getRowWatts(item);
+      state.appliances.forEach(item => {
+        const unitW = getItemUnitWatts(item);
         const qty = Math.max(0, Number(item.qty) || 0);
         const hrs = Math.max(0, Number(item.hours) || 0);
-        const surgeMult = Math.max(1, Number(item.surge) || 1);
-
         const rowW = unitW * qty;
         const rowWh = rowW * hrs;
 
-        totalDailyWh += rowWh;
-        if (item.circuit === 'AC') {
-          acDailyWh += rowWh;
+        if (item.circuit === 'DC') {
+          totalDcWatts += rowW;
         } else {
-          dcDailyWh += rowWh;
+          totalAcWatts += rowW;
         }
-
-        if (item.nightBackup) {
-          nightBatteryWh += rowWh;
-        }
-
-        if (item.atPeak) {
-          peakRunningTotalWatts += rowW;
-          if (item.circuit === 'AC') {
-            peakRunningAcWatts += rowW;
-          }
-          // Largest single motor starting surge on top of running load
-          const singleMotorSurgeDelta = unitW * (surgeMult - 1);
-          if (singleMotorSurgeDelta > maxSingleMotorSurgeDelta) {
-            maxSingleMotorSurgeDelta = singleMotorSurgeDelta;
-          }
-        }
+        totalDailyWh += rowWh;
       });
 
-      // Fallback if user unchecked all "On at Peak?" boxes
-      if (peakRunningTotalWatts === 0 && totalDailyWh > 0) {
-        appState.appliances.forEach(item => {
-          const rowW = getRowWatts(item) * (Number(item.qty) || 0);
-          if (rowW > peakRunningTotalWatts) {
-            peakRunningTotalWatts = rowW;
-            if (item.circuit === 'AC') peakRunningAcWatts = rowW;
-          }
-        });
-      }
+      const lossFactor = Math.max(1.0, Number(state.lossFactor) || 1.3);
+      const totalDailyKwh = totalDailyWh / 1000;
+      const adjustedDailyWh = totalDailyWh * lossFactor;
+      const adjustedDailyKwh = adjustedDailyWh / 1000;
 
-      // If user unchecked all "Night Battery?" boxes, assume at least 30% of daily load needs battery buffer
-      const effectiveBatteryLoadWh = nightBatteryWh > 0 ? nightBatteryWh : totalDailyWh * 0.3;
+      document.getElementById('sumAcWatts').textContent = `${Math.round(totalAcWatts).toLocaleString()} W`;
+      document.getElementById('sumDcWatts').textContent = `${Math.round(totalDcWatts).toLocaleString()} W`;
+      document.getElementById('sumDailyEnergy').textContent = `${Math.round(totalDailyWh).toLocaleString()} Wh (${totalDailyKwh.toFixed(2)} kWh)`;
+      document.getElementById('sumAdjustedEnergy').textContent = `${adjustedDailyKwh.toFixed(2)} kWh/day`;
 
-      // Update Step 1 Summary Footer
-      document.getElementById('summaryDailyKwh').textContent = `${(totalDailyWh / 1000).toFixed(2)} kWh/day`;
-      document.getElementById('summaryNightKwh').textContent = `${(effectiveBatteryLoadWh / 1000).toFixed(2)} kWh`;
-      document.getElementById('summaryPeakWatts').textContent = `${Math.round(peakRunningTotalWatts).toLocaleString()} W`;
+      // 2. PV Module Sizing (EEE 556)
+      const psh = Math.max(0.5, Number(state.psh) || 6.5);
+      const effPct = Math.min(100, Math.max(10, Number(state.efficiency) || 75));
+      const effDec = effPct / 100;
+      const pMod = Math.max(10, Number(state.panelWatts) || 250);
+      const panelVmp = Math.max(5, Number(state.panelVmp) || 30);
+      const panelImp = Math.max(0.5, Number(state.panelImp) || 8.33);
 
-      // 2. Determine Panel Specs
-      let panelSpec;
-      if (appState.panelModel === 'custom') {
-        const w = Math.max(50, Number(appState.customPanelWatts) || 500);
-        panelSpec = {
-          watts: w,
-          vmp: Number((w * 0.075).toFixed(1)),
-          voc: Number((w * 0.09).toFixed(1)),
-          isc: Number((w / (w * 0.075) * 1.06).toFixed(1)),
-          areaM2: Number((w / 212).toFixed(2))
-        };
-      } else {
-        panelSpec = PANEL_PRESETS[appState.panelModel] || PANEL_PRESETS['550'];
-      }
-      document.getElementById('panelSpecsBadge').textContent = `Vmp ${panelSpec.vmp}V • Voc ${panelSpec.voc}V`;
+      const pvExactW = adjustedDailyWh / (psh * effDec);
+      const moduleCount = pvExactW > 0 ? Math.ceil(pvExactW / pMod) : 0;
+      const installedPvW = moduleCount * pMod;
 
-      // 3. Determine Battery Unit Specs
-      let battUnit;
-      if (appState.batteryModel === 'custom') {
-        battUnit = {
-          volt: Number(appState.customBattVolt) || 48,
-          ah: Math.max(20, Number(appState.customBattAh) || 150)
-        };
-      } else {
-        battUnit = BATTERY_PRESETS[appState.batteryModel] || BATTERY_PRESETS['48_200'];
-      }
-      const unitKwh = (battUnit.volt * battUnit.ah) / 1000;
-      document.getElementById('batteryUnitKwhBadge').textContent = `${unitKwh.toFixed(2)} kWh / unit`;
+      const busVoltage = Number(state.busVoltage) || 24;
+      const stringLayout = computePanelStringLayout(moduleCount, busVoltage, panelVmp);
+      const arrayImp = stringLayout.np * panelImp;
 
-      // 4. Determine System DC Bus Voltage
-      let busVoltage = 48;
-      if (appState.systemVoltageMode === 'auto') {
-        if (peakRunningTotalWatts <= 1400 && totalDailyWh <= 3500) {
-          busVoltage = 12;
-        } else if (peakRunningTotalWatts <= 3200 && totalDailyWh <= 8500) {
-          busVoltage = 24;
-        } else {
-          busVoltage = 48;
-        }
-        // Ensure auto voltage is at least as high as selected battery unit voltage
-        if (battUnit.volt > busVoltage) {
-          busVoltage = battUnit.volt;
-        }
-      } else {
-        busVoltage = Number(appState.systemVoltageMode);
-      }
+      document.getElementById('resPanelHeadline').textContent =
+        `${moduleCount} × ${pMod} W Panels (${installedPvW.toLocaleString()} W)`;
+      document.getElementById('resPanelWiringBadge').textContent =
+        moduleCount > 0 ? `Wiring: ${stringLayout.note} = ${moduleCount} modules` : 'Add appliances to calculate PV array';
+      document.getElementById('resPanelExact').textContent = `${pvExactW.toFixed(2)} W`;
+      document.getElementById('resPanelVi').textContent =
+        moduleCount > 0 ? `${stringLayout.arrayVmp.toFixed(1)} V / ${arrayImp.toFixed(1)} A` : '0 V / 0 A';
 
-      // Check for voltage mismatch (e.g. manual 24V bus with 48V battery unit)
-      const mismatchBanner = document.getElementById('voltageMismatchBanner');
-      if (battUnit.volt > busVoltage) {
-        mismatchBanner.classList.remove('hidden');
-        document.getElementById('voltageMismatchText').textContent =
-          `You chose a ${battUnit.volt}V battery unit, which cannot be wired into a ${busVoltage}V inverter bus. Switch system bus to ${battUnit.volt}V or pick a ${busVoltage}V/12V battery.`;
-      } else {
-        mismatchBanner.classList.add('hidden');
-      }
-
-      document.getElementById('activeBusBadge').textContent = `${busVoltage}V System`;
-
-      // Architecture Advisory for low bus voltage on heavy systems
-      const advisoryBox = document.getElementById('architectureAdvisoryBox');
-      if (busVoltage < 48 && (peakRunningTotalWatts > 3200 || totalDailyWh > 9000)) {
-        advisoryBox.classList.remove('hidden');
-        document.getElementById('architectureAdvisoryText').textContent =
-          `Your home draws ${Math.round(peakRunningTotalWatts).toLocaleString()}W peak. Using a ${busVoltage}V system creates very high DC currents; upgrading to 48V is strongly recommended.`;
-      } else {
-        advisoryBox.classList.add('hidden');
-      }
-
-      // 5. Inverter Sizing
-      const inverterEfficiency = 0.92;
-      const inverterContinuousTargetW = (peakRunningAcWatts / inverterEfficiency) * 1.25;
-      const inverterPeakSurgeW = peakRunningAcWatts + maxSingleMotorSurgeDelta;
-      const inverterKva = selectCommercialInverterKva(inverterContinuousTargetW, inverterPeakSurgeW);
-
-      document.getElementById('resInverterTitle').textContent = `${inverterKva} kVA / ${busVoltage}V Inverter`;
-      document.getElementById('resInverterRunning').textContent = `${Math.round(peakRunningAcWatts).toLocaleString()} W (${(peakRunningAcWatts / 850).toFixed(1)} kVA)`;
-      document.getElementById('resInverterSurge').textContent = `${Math.round(inverterPeakSurgeW).toLocaleString()} W peak`;
-      document.getElementById('resInverterNote').textContent =
-        `Includes 25% continuous safety margin + ${Math.round(maxSingleMotorSurgeDelta)}W motor startup surge headroom. Must be Pure Sine Wave.`;
-
-      // 6. Solar Array Sizing
-      // Account for AC inverter losses (0.92), battery roundtrip/charge losses, wiring & dust derating (overall system efficiency ~0.77)
-      const overallDerate = 0.77;
-      const psh = Math.max(1.5, Number(appState.psh) || 4.0);
-      const requiredArrayWatts = totalDailyWh > 0 ? totalDailyWh / (psh * overallDerate) : 0;
-      const panelCountRaw = requiredArrayWatts > 0 ? Math.ceil(requiredArrayWatts / panelSpec.watts) : 0;
-
-      // Optimize Series × Parallel String Layout
-      let seriesCount = 1;
-      let parallelStrings = panelCountRaw;
-
-      if (panelCountRaw > 0) {
-        // High-voltage hybrid inverters (>3kVA or 48V) typically have MPPT range 120V–450V Voc
-        const isHighVoltageMppt = (busVoltage === 48 || inverterKva >= 3);
-        const maxVocLimit = isHighVoltageMppt ? 420 : 135; // cold-weather safe limit
-        const maxSeriesAllowed = Math.max(1, Math.floor(maxVocLimit / (panelSpec.voc * 1.12)));
-
-        if (panelCountRaw <= maxSeriesAllowed && panelCountRaw >= (isHighVoltageMppt ? 3 : 2)) {
-          seriesCount = panelCountRaw;
-          parallelStrings = 1;
-        } else {
-          // Find clean divisor of panelCountRaw <= maxSeriesAllowed, or round up by 1 panel for balanced strings
-          let bestS = 1;
-          for (let s = maxSeriesAllowed; s >= 2; s--) {
-            if (panelCountRaw % s === 0) {
-              bestS = s;
-              break;
-            }
-          }
-          if (bestS === 1 && panelCountRaw > maxSeriesAllowed) {
-            bestS = Math.min(maxSeriesAllowed, Math.ceil(panelCountRaw / 2));
-          }
-          seriesCount = bestS;
-          parallelStrings = Math.ceil(panelCountRaw / seriesCount);
-        }
-      }
-
-      const finalPanelCount = panelCountRaw > 0 ? seriesCount * parallelStrings : 0;
-      const finalArrayWatts = finalPanelCount * panelSpec.watts;
-      const coldVocString = Math.round(seriesCount * panelSpec.voc * 1.12);
-      const totalRoofArea = Math.round(finalPanelCount * panelSpec.areaM2);
-
-      document.getElementById('resPanelsTitle').textContent =
-        `${finalPanelCount} × ${panelSpec.watts}W Panels (${(finalArrayWatts / 1000).toFixed(2)} kWp)`;
-      document.getElementById('resPanelsWiring').textContent =
-        finalPanelCount > 0 ? `${seriesCount} in Series × ${parallelStrings} Parallel` : '—';
-      document.getElementById('resPanelsArea').textContent =
-        `~${totalRoofArea} m² (${Math.round(totalRoofArea * 10.764)} sq ft)`;
-      document.getElementById('resPanelsNote').textContent = finalPanelCount > 0
-        ? `Cold-weather string Voc is ~${coldVocString}V DC. Ensure MPPT max PV voltage exceeds ${Math.ceil(coldVocString / 50) * 50}V.`
-        : 'Add appliances above to calculate your required solar array.';
-
-      // 7. Battery Bank Sizing
-      const dod = appState.chemistry === 'lifepo4' ? 0.85 : 0.50;
-      const autonomy = Math.max(0.5, Number(appState.autonomyDays) || 1);
-      const batteryEfficiency = appState.chemistry === 'lifepo4' ? 0.95 : 0.85;
-
-      const requiredBatteryWh = effectiveBatteryLoadWh > 0
-        ? (effectiveBatteryLoadWh * autonomy) / (dod * batteryEfficiency)
-        : 0;
-      const requiredBatteryAhAtBus = requiredBatteryWh / busVoltage;
-
-      const effectiveUnitVolt = Math.min(battUnit.volt, busVoltage);
-      const seriesBatteries = Math.max(1, Math.round(busVoltage / effectiveUnitVolt));
-      const ahPerSeriesString = battUnit.ah;
-      const parallelBatteries = requiredBatteryAhAtBus > 0
-        ? Math.max(1, Math.ceil(requiredBatteryAhAtBus / ahPerSeriesString))
-        : 0;
-
-      const totalBatteries = seriesBatteries * parallelBatteries;
-      const totalBankAh = parallelBatteries * ahPerSeriesString;
-      const totalBankKwh = (totalBankAh * busVoltage) / 1000;
-      const usableBankKwh = totalBankKwh * dod;
-
-      // Estimated runtime on average load
-      const avgHourlyDrawW = totalDailyWh > 0 ? totalDailyWh / 24 : 0;
-      const estRuntimeHours = avgHourlyDrawW > 0 ? (usableBankKwh * 1000) / avgHourlyDrawW : 0;
-
-      document.getElementById('resBatteryTitle').textContent =
-        `${totalBatteries} × ${effectiveUnitVolt}V ${battUnit.ah}Ah (${totalBankKwh.toFixed(1)} kWh)`;
-      document.getElementById('resBatteryWiring').textContent =
-        totalBatteries > 0 ? `${seriesBatteries} Series × ${parallelBatteries} Parallel` : '—';
-      document.getElementById('resBatteryRuntime').textContent =
-        `${usableBankKwh.toFixed(2)} kWh usable (~${Math.round(estRuntimeHours)} hrs avg)`;
-
-      // C-rate check
-      const maxSolarChargeAmps = finalArrayWatts / busVoltage;
-      const cRate = totalBankAh > 0 ? maxSolarChargeAmps / totalBankAh : 0;
-      const maxRecommendedCRate = appState.chemistry === 'lifepo4' ? 0.5 : 0.2;
-      if (totalBatteries > 0 && cRate > maxRecommendedCRate) {
-        document.getElementById('resBatteryNote').textContent =
-          `Advisory: Solar array can push ${Math.round(maxSolarChargeAmps)}A (${cRate.toFixed(2)}C). Cap MPPT max charge current at ${Math.round(totalBankAh * maxRecommendedCRate)}A in inverter settings.`;
-      } else {
-        document.getElementById('resBatteryNote').textContent =
-          `Healthy charge rate (${cRate.toFixed(2)}C). ${appState.chemistry === 'lifepo4' ? '85% Depth of Discharge (LiFePO4)' : '50% Depth of Discharge (Lead-Acid)'} preserves long battery lifespan.`;
-      }
-
-      // 8. Charge Controller Sizing
-      const rawControllerAmps = (finalArrayWatts / busVoltage) * 1.15; // 15% bifacial/cloud-edge headroom
-      const recommendedControllerAmps = finalArrayWatts > 0 ? selectCommercialControllerAmps(rawControllerAmps) : 60;
-      const recommendedVocTier = Math.max(150, Math.ceil(coldVocString / 50) * 50);
-
-      document.getElementById('resControllerTitle').textContent = `${recommendedControllerAmps}A MPPT Controller`;
-      document.getElementById('resControllerVoc').textContent = `Min ${recommendedVocTier}V Voc PV Input`;
-      document.getElementById('resControllerAmps').textContent = `${(finalArrayWatts / busVoltage).toFixed(1)} A nominal @ ${busVoltage}V`;
-
-      // 9. Update Step-by-Step Verification Math Drawer
-      const mathHtml = `
-        <div><strong>1. Daily Load Demand:</strong> AC (${(acDailyWh/1000).toFixed(2)} kWh) + DC (${(dcDailyWh/1000).toFixed(2)} kWh) = <span class="text-slate-900 font-bold">${(totalDailyWh/1000).toFixed(2)} kWh/day</span></div>
-        <div><strong>2. Solar Array Formula:</strong> ${(totalDailyWh/1000).toFixed(2)} kWh ÷ (${psh} PSH × ${overallDerate} system efficiency) = ${Math.round(requiredArrayWatts).toLocaleString()} W → Rounded to <span class="text-slate-900 font-bold">${finalPanelCount} × ${panelSpec.watts}W = ${finalArrayWatts.toLocaleString()} W</span></div>
-        <div><strong>3. String Open-Circuit Check:</strong> ${seriesCount} series × ${panelSpec.voc}V Voc × 1.12 cold factor = <span class="text-slate-900 font-bold">${coldVocString}V DC max</span></div>
-        <div><strong>4. Battery Bank Formula:</strong> (${(effectiveBatteryLoadWh/1000).toFixed(2)} kWh night load × ${autonomy}d autonomy) ÷ (${dod} DoD × ${batteryEfficiency} eff × ${busVoltage}V) = ${Math.round(requiredBatteryAhAtBus)} Ah → <span class="text-slate-900 font-bold">${totalBankAh} Ah @ ${busVoltage}V (${totalBankKwh.toFixed(2)} kWh)</span></div>
-        <div><strong>5. Inverter Sizing Formula:</strong> (${Math.round(peakRunningAcWatts)}W AC peak ÷ ${inverterEfficiency} eff) × 1.25 margin = ${Math.round(inverterContinuousTargetW)}W continuous; Surge = ${Math.round(inverterPeakSurgeW)}W → <span class="text-slate-900 font-bold">${inverterKva} kVA Hybrid Inverter</span></div>
-        <div><strong>6. MPPT Controller Formula:</strong> (${finalArrayWatts}W ÷ ${busVoltage}V) × 1.15 edge factor = ${rawControllerAmps.toFixed(1)}A → <span class="text-slate-900 font-bold">${recommendedControllerAmps}A MPPT</span></div>
+      document.getElementById('drawerPanels').innerHTML = `
+        <code class="formula-eq">PV array (W) = Estimated load adjusted / (Peak sun hour × efficiency)</code>
+        <div class="formula-step"><strong>1. Adjusted Load:</strong> ${totalDailyKwh.toFixed(2)} kWh × ${lossFactor.toFixed(2)} = <strong>${adjustedDailyKwh.toFixed(2)} kWh (${Math.round(adjustedDailyWh).toLocaleString()} Wh)</strong></div>
+        <div class="formula-step"><strong>2. Exact PV Size:</strong> ${Math.round(adjustedDailyWh).toLocaleString()} Wh ÷ (${psh} h × ${effDec.toFixed(2)}) = <strong>${pvExactW.toFixed(2)} W</strong></div>
+        <div class="formula-step"><strong>3. Module Count:</strong> ⌈${pvExactW.toFixed(2)} W ÷ ${pMod} W⌉ = <strong>${moduleCount} panels</strong> (${installedPvW.toLocaleString()} W installed)</div>
+        <div class="formula-step"><strong>4. Series-Parallel:</strong> ${stringLayout.note} (Series Vmp adds: ${stringLayout.ns} × ${panelVmp}V = ${stringLayout.arrayVmp.toFixed(1)}V; Parallel Imp adds: ${stringLayout.np} × ${panelImp}A = ${arrayImp.toFixed(1)}A)</div>
       `;
-      document.getElementById('mathStepsContainer').innerHTML = mathHtml;
 
-      // Update Print Header Metadata
-      const locObj = LOCATION_PRESETS[appState.locationKey] || LOCATION_PRESETS.custom;
-      document.getElementById('printDateLabel').textContent = `Generated: ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-      document.getElementById('printLocationLabel').textContent = `Location: ${locObj.name} (${psh} Peak Sun Hrs/day)`;
-    }
+      // 3. Battery Sizing (EEE 556)
+      const autonomy = Math.max(0.5, Number(state.autonomy) || 1);
+      const dodPct = Math.min(100, Math.max(10, Number(state.dod) || 80));
+      const dodDec = dodPct / 100;
+      const battUnitVolt = Math.max(2, Number(state.battUnitVolt) || 12);
+      const battUnitAh = Math.max(10, Number(state.battUnitAh) || 200);
 
-    // =========================================================================
-    // 6. QUICK-ADD APPLIANCE MODAL RENDERING
-    // =========================================================================
+      document.getElementById('unitEnergyHint').innerHTML =
+        `Single unit energy: <strong>${((battUnitVolt * battUnitAh) / 1000).toFixed(2)} kWh</strong> (${battUnitVolt} V × ${battUnitAh} Ah).`;
 
-    function renderQuickAddGrid(filterCat = 'all') {
-      const grid = document.getElementById('quickAddGrid');
-      const items = filterCat === 'all'
-        ? COMMON_APPLIANCES
-        : COMMON_APPLIANCES.filter(i => i.category === filterCat);
+      const battExactAh = (totalDailyWh * autonomy) / (dodDec * busVoltage);
+      const isBusCompatible = (busVoltage % battUnitVolt === 0) && (busVoltage >= battUnitVolt);
 
-      grid.innerHTML = items.map(item => `
-        <button type="button" data-quick-id="${item.id}" class="quick-add-item-btn text-left p-3.5 rounded-xl border border-slate-200 hover:border-solar-500 hover:bg-solar-50/50 transition flex items-start justify-between gap-3 group">
-          <div>
-            <div class="font-bold text-sm text-slate-900 group-hover:text-solar-800">${escapeHtml(item.name)}</div>
-            <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.note)}</p>
-            <div class="mt-1.5 flex items-center gap-2 text-[11px] font-semibold text-slate-600">
-              <span class="px-2 py-0.5 rounded bg-slate-100">${item.watts} W</span>
-              <span class="px-2 py-0.5 rounded bg-slate-100">${item.hours} hrs/day</span>
-              ${item.surge > 1.5 ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800">${item.surge}× surge</span>` : ''}
-            </div>
-          </div>
-          <span class="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-solar-500 group-hover:text-slate-950 text-slate-600 flex items-center justify-center shrink-0 font-bold transition">+</span>
-        </button>
-      `).join('');
-    }
-
-    // =========================================================================
-    // 7. STATE SYNC & PERSISTENCE
-    // =========================================================================
-
-    function syncControlsFromState() {
-      document.getElementById('locationPreset').value = appState.locationKey;
-      document.getElementById('pshInput').value = appState.psh;
-      document.getElementById('batteryChemistry').value = appState.chemistry;
-      document.getElementById('autonomyDays').value = String(appState.autonomyDays);
-      document.getElementById('systemVoltageMode').value = appState.systemVoltageMode;
-      document.getElementById('panelModelSelect').value = appState.panelModel;
-      document.getElementById('customPanelWatts').value = appState.customPanelWatts;
-      document.getElementById('batteryModelSelect').value = appState.batteryModel;
-      document.getElementById('customBattVolt').value = String(appState.customBattVolt);
-      document.getElementById('customBattAh').value = appState.customBattAh;
-
-      // Toggle custom wrappers
-      document.getElementById('customPanelWattsWrapper').classList.toggle('hidden', appState.panelModel !== 'custom');
-      document.getElementById('customBatteryWrapper').classList.toggle('hidden', appState.batteryModel !== 'custom');
-
-      // Season mode buttons
-      const worstBtn = document.getElementById('seasonWorstBtn');
-      const avgBtn = document.getElementById('seasonAvgBtn');
-      if (appState.seasonMode === 'worst') {
-        worstBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
-        avgBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      const alertEl = document.getElementById('voltageAlert');
+      if (!isBusCompatible) {
+        alertEl.classList.remove('hidden');
+        document.getElementById('voltageAlertText').textContent =
+          `A ${busVoltage} V battery bank cannot be built from ${battUnitVolt} V battery units. Select a compatible bus voltage or battery unit.`;
       } else {
-        avgBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
-        worstBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        alertEl.classList.add('hidden');
       }
+
+      const nSeries = isBusCompatible ? (busVoltage / battUnitVolt) : 1;
+      const nParallel = battExactAh > 0 ? Math.ceil(battExactAh / battUnitAh) : 0;
+      const totalBatteries = nSeries * nParallel;
+      const installedBankAh = nParallel * battUnitAh;
+      const installedBankKwh = (installedBankAh * busVoltage) / 1000;
+      const usableBankKwh = installedBankKwh * dodDec;
+
+      document.getElementById('heroBusBadge').textContent = `${busVoltage}V DC Bus`;
+      document.getElementById('resBattHeadline').textContent =
+        `${totalBatteries} × ${battUnitVolt}V ${battUnitAh}Ah (${installedBankKwh.toFixed(2)} kWh)`;
+      document.getElementById('resBattWiringBadge').textContent =
+        totalBatteries > 0
+          ? `${nSeries} in series × ${nParallel} parallel string${nParallel > 1 ? 's' : ''} = ${totalBatteries} batteries`
+          : 'No battery storage required';
+      document.getElementById('resBattExact').textContent = `${battExactAh.toFixed(2)} Ah @ ${busVoltage}V`;
+      document.getElementById('resBattInstalled').textContent =
+        `${installedBankAh.toLocaleString()} Ah (${usableBankKwh.toFixed(2)} kWh usable)`;
+
+      document.getElementById('drawerBattery').innerHTML = `
+        <code class="formula-eq">Batt_size = (Estimated load × Days of autonomy) / (Depth of discharge × battery voltage)</code>
+        <div class="formula-step"><strong>1. Required Capacity:</strong> (${Math.round(totalDailyWh).toLocaleString()} Wh × ${autonomy} d) ÷ (${dodDec.toFixed(2)} × ${busVoltage} V) = <strong>${battExactAh.toFixed(2)} Ah</strong></div>
+        <div class="formula-step"><strong>2. Series Units (Voltage):</strong> ${busVoltage} V ÷ ${battUnitVolt} V = <strong>${nSeries} in series</strong></div>
+        <div class="formula-step"><strong>3. Parallel Strings (Ah):</strong> ⌈${battExactAh.toFixed(2)} Ah ÷ ${battUnitAh} Ah⌉ = <strong>${nParallel} parallel strings</strong></div>
+        <div class="formula-step"><strong>4. Total Bank:</strong> ${nSeries} × ${nParallel} = <strong>${totalBatteries} batteries</strong> (${installedBankAh.toLocaleString()} Ah / ${installedBankKwh.toFixed(2)} kWh nominal)</div>
+      `;
+
+      // 4. Charge Controller Sizing (EEE 556)
+      const ccInstalledAmps = installedPvW / busVoltage;
+      const ccExactAmps = pvExactW / busVoltage;
+      const recommendedMpptAmps = installedPvW > 0 ? selectStandardMpptAmps(ccInstalledAmps) : 30;
+
+      document.getElementById('resCcHeadline').textContent = `${recommendedMpptAmps} A MPPT Controller (${busVoltage}V)`;
+      document.getElementById('resCcBadge').textContent = `Max Array Charging Current: ${ccInstalledAmps.toFixed(2)} A`;
+      document.getElementById('resCcInstalledAmps').textContent = `${ccInstalledAmps.toFixed(2)} A @ ${busVoltage}V`;
+      document.getElementById('resCcExactAmps').textContent = `${ccExactAmps.toFixed(2)} A @ ${busVoltage}V`;
+
+      document.getElementById('drawerController').innerHTML = `
+        <code class="formula-eq">CC_size = PV size (W) / battery nominal voltage</code>
+        <div class="formula-step"><strong>1. At Installed PV (${installedPvW.toLocaleString()} W):</strong> ${installedPvW.toLocaleString()} W ÷ ${busVoltage} V = <strong>${ccInstalledAmps.toFixed(2)} A</strong></div>
+        <div class="formula-step"><strong>2. At Exact PV (${pvExactW.toFixed(2)} W):</strong> ${pvExactW.toFixed(2)} W ÷ ${busVoltage} V = <strong>${ccExactAmps.toFixed(2)} A</strong></div>
+        <div class="formula-step"><strong>3. Commercial Tier:</strong> Next standard MPPT rating = <strong>${recommendedMpptAmps} A MPPT</strong></div>
+      `;
+
+      // 5. Inverter Sizing (AC Loads Only — Strictly Excludes DC Appliances)
+      const marginPct = Math.max(0, Number(state.invMargin) || 30);
+      const invMinW = totalAcWatts * (1 + marginPct / 100);
+      const invRangeLowW = totalAcWatts * 1.25;
+      const invRangeHighW = totalAcWatts * 1.30;
+      const approxKva = invMinW / 800; // 0.8 power factor conversion
+      const standardKvaTiers = [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7.5, 8, 10, 12, 15, 20, 25, 30];
+      let commercialKva = Math.ceil(approxKva);
+      for (const tier of standardKvaTiers) {
+        if (tier >= approxKva) {
+          commercialKva = tier;
+          break;
+        }
+      }
+
+      document.getElementById('resInvHeadline').textContent =
+        `${Math.round(invMinW).toLocaleString()} W Min (${commercialKva.toFixed(1)} kVA / ${busVoltage}V)`;
+      document.getElementById('resInvBadge').textContent =
+        `25%–30% Sizing Range: ${Math.round(invRangeLowW).toLocaleString()} W – ${Math.round(invRangeHighW).toLocaleString()} W`;
+      document.getElementById('resInvAcLoad').textContent =
+        `${Math.round(totalAcWatts).toLocaleString()} W (${totalDcWatts > 0 ? Math.round(totalDcWatts) + 'W DC excluded' : 'No DC bypass loads'})`;
+      document.getElementById('resInvKva').textContent =
+        `${commercialKva.toFixed(1)} kVA / ${(commercialKva * 0.8).toFixed(1)} kW`;
+
+      document.getElementById('drawerInverter').innerHTML = `
+        <code class="formula-eq">Inverter size = Total AC Load + (Total AC Load × ${marginPct} / 100)</code>
+        <div class="formula-step"><strong>1. Connected AC Load:</strong> <strong>${Math.round(totalAcWatts).toLocaleString()} W</strong> (Direct DC load of ${Math.round(totalDcWatts).toLocaleString()} W excluded)</div>
+        <div class="formula-step"><strong>2. EEE 556 Margin (+${marginPct}%):</strong> ${Math.round(totalAcWatts).toLocaleString()} + (${Math.round(totalAcWatts).toLocaleString()} × ${marginPct}/100) = <strong>${Math.round(invMinW).toLocaleString()} W</strong></div>
+        <div class="formula-step"><strong>3. Standard 25%–30% Window:</strong> ${Math.round(invRangeLowW).toLocaleString()} W to ${Math.round(invRangeHighW).toLocaleString()} W</div>
+        <div class="formula-step"><strong>4. Commercial Inverter:</strong> Recommend <strong>${commercialKva.toFixed(1)} kVA (${Math.round(commercialKva * 800).toLocaleString()} W)</strong> Pure Sine Wave Inverter</div>
+      `;
+
+      // 6. Series / Parallel PV Array Explorer (EEE 556 Example 1)
+      const allSeriesV = moduleCount * panelVmp;
+      const allSeriesI = moduleCount > 0 ? panelImp : 0;
+      const allParallelV = moduleCount > 0 ? panelVmp : 0;
+      const allParallelI = moduleCount * panelImp;
+
+      document.getElementById('expModCountLabel').textContent = moduleCount;
+      document.getElementById('expModSpecLabel').textContent = `${panelVmp}V, ${panelImp}A`;
+      document.getElementById('resAllSeries').textContent =
+        `${allSeriesV.toFixed(1)} V | ${allSeriesI.toFixed(2)} A | ${installedPvW.toLocaleString()} W`;
+      document.getElementById('resAllParallel').textContent =
+        `${allParallelV.toFixed(1)} V | ${allParallelI.toFixed(2)} A | ${installedPvW.toLocaleString()} W`;
+
+      document.getElementById('drawerExplorer').innerHTML = `
+        <code class="formula-eq">Series: V_total = N × V_mod, I_total = I_mod | Parallel: V_total = V_mod, I_total = N × I_mod</code>
+        <div class="formula-step"><strong>1. Series Connection (${moduleCount} modules):</strong> Voltage = ${panelVmp}V × ${moduleCount} = <strong>${allSeriesV.toFixed(1)} V</strong>; Current remains <strong>${allSeriesI.toFixed(2)} A</strong>; Power = <strong>${installedPvW.toLocaleString()} W</strong>.</div>
+        <div class="formula-step"><strong>2. Parallel Connection (${moduleCount} modules):</strong> Voltage remains <strong>${allParallelV.toFixed(1)} V</strong>; Current = ${panelImp}A × ${moduleCount} = <strong>${allParallelI.toFixed(2)} A</strong>; Power = <strong>${installedPvW.toLocaleString()} W</strong>.</div>
+        <div class="formula-step"><strong>3. Optimal Hybrid Layout:</strong> <strong>${stringLayout.note}</strong> balances array voltage (${stringLayout.arrayVmp.toFixed(1)} V) and current (${arrayImp.toFixed(2)} A) for your ${busVoltage}V MPPT controller.</div>
+      `;
+
+      // Update Print Meta
+      document.getElementById('printMetaLine').textContent =
+        `Generated Offline • PSH: ${psh} h/day • DC Bus: ${busVoltage} V • Efficiency: ${effPct}% • Loss Factor: ${lossFactor} • DoD: ${dodPct}%`;
+
+      latestResults = {
+        totalAcWatts,
+        totalDcWatts,
+        totalDailyWh,
+        totalDailyKwh,
+        adjustedDailyKwh,
+        psh,
+        effPct,
+        lossFactor,
+        busVoltage,
+        dodPct,
+        autonomy,
+        marginPct,
+        pMod,
+        pvExactW,
+        moduleCount,
+        installedPvW,
+        stringNote: stringLayout.note,
+        battUnitVolt,
+        battUnitAh,
+        battExactAh,
+        nSeries,
+        nParallel,
+        totalBatteries,
+        installedBankAh,
+        installedBankKwh,
+        recommendedMpptAmps,
+        ccInstalledAmps,
+        invMinW,
+        commercialKva
+      };
     }
 
-    // =========================================================================
-    // 8. EVENT LISTENERS INITIALIZATION
-    // =========================================================================
+    /* =========================================================================
+       5. SYNC UI CONTROLS & CLIPBOARD / EXPORT HELPERS
+       ========================================================================= */
+    function syncControlsFromState() {
+      document.getElementById('pshInput').value = state.psh;
+      document.getElementById('lossFactorInput').value = state.lossFactor;
+      document.getElementById('efficiencyInput').value = state.efficiency;
+      document.getElementById('dodInput').value = state.dod;
+      document.getElementById('autonomyInput').value = state.autonomy;
+      document.getElementById('invMarginInput').value = state.invMargin;
+      document.getElementById('panelWattsInput').value = state.panelWatts;
+      document.getElementById('panelVmpInput').value = state.panelVmp;
+      document.getElementById('panelImpInput').value = state.panelImp;
+      document.getElementById('battUnitVoltSelect').value = String(state.battUnitVolt);
+      document.getElementById('battUnitAhInput').value = state.battUnitAh;
 
-    document.addEventListener('DOMContentLoaded', () => {
-      // Load saved setup from localStorage if available, otherwise load default 3-Bed Bungalow
+      // Preset cards active state
+      document.querySelectorAll('.preset-card').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.preset === state.activePreset);
+      });
+
+      // PSH pills
+      document.querySelectorAll('#pshPills .pill-btn').forEach(btn => {
+        btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.psh) - state.psh) < 0.01);
+      });
+
+      // Bus voltage pills
+      document.querySelectorAll('#busVoltPills .pill-btn').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.bus, 10) === state.busVoltage);
+      });
+
+      // DoD pills
+      document.querySelectorAll('#dodPills .pill-btn').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.dod, 10) === state.dod);
+      });
+
+      // Panel wattage pills
+      document.querySelectorAll('#panelWattPills .pill-btn').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.pw, 10) === state.panelWatts);
+      });
+
+      // Battery Ah pills
+      document.querySelectorAll('#battAhPills .pill-btn').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.ah, 10) === state.battUnitAh);
+      });
+    }
+
+    function copyShoppingListToClipboard() {
+      if (!latestResults) return;
+      const r = latestResults;
+      const appLines = state.appliances.map((a, i) => {
+        const w = getItemUnitWatts(a);
+        return `  ${i + 1}. ${a.name}: ${w}W × ${a.qty} × ${a.hours}h/day [${a.circuit}]`;
+      }).join('\n');
+
+      const summaryText = [
+        'SOLARHOME ADVISOR — RESIDENTIAL PV SHOPPING LIST & WIRING BLUEPRINT',
+        '====================================================================',
+        `System Parameters: ${r.busVoltage}V DC Bus | ${r.psh}h Peak Sun | ${r.effPct}% Eff | ${r.dodPct}% DoD | ${r.autonomy}d Autonomy`,
+        `Daily Energy Demand: ${r.totalDailyKwh.toFixed(2)} kWh/day (Adjusted ×${r.lossFactor}: ${r.adjustedDailyKwh.toFixed(2)} kWh/day)`,
+        '',
+        'RECOMMENDED EQUIPMENT:',
+        `1. Solar Panel Array: ${r.moduleCount} × ${r.pMod}W Panels (${r.installedPvW.toLocaleString()}W total)`,
+        `   -> Array Wiring: ${r.stringNote}`,
+        `2. Battery Storage Bank: ${r.totalBatteries} × ${r.battUnitVolt}V ${r.battUnitAh}Ah Batteries (${r.installedBankAh.toLocaleString()}Ah / ${r.installedBankKwh.toFixed(2)}kWh)`,
+        `   -> Bank Wiring: ${r.nSeries} in series × ${r.nParallel} parallel strings`,
+        `3. Charge Controller: ${r.recommendedMpptAmps}A MPPT (${r.busVoltage}V) [Max array current: ${r.ccInstalledAmps.toFixed(2)}A]`,
+        `4. Pure Sine Wave Inverter: ${Math.round(r.invMinW).toLocaleString()}W min / ${r.commercialKva.toFixed(1)} kVA (${r.busVoltage}V)`,
+        '',
+        'APPLIANCE LOAD SCHEDULE:',
+        appLines
+      ].join('\n');
+
+      // Use textarea + document.execCommand('copy') for universal offline & WebView compatibility
+      const ta = document.createElement('textarea');
+      ta.value = summaryText;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
       try {
-        const savedRaw = localStorage.getItem('solarhome_advisor_v1');
-        if (savedRaw) {
-          const parsed = JSON.parse(savedRaw);
-          if (parsed && Array.isArray(parsed.appliances)) {
-            appState = { ...appState, ...parsed };
-            syncControlsFromState();
-            renderAppliances();
-            recalculateAll();
-          } else {
-            loadTemplate('bungalow', true);
-          }
+        const ok = document.execCommand('copy');
+        if (ok) {
+          showToast('Shopping list & wiring blueprint copied!', 'success');
         } else {
-          loadTemplate('bungalow', true);
+          showToast('Could not copy automatically. Use Print / Save PDF.', 'error');
         }
       } catch (e) {
-        loadTemplate('bungalow', true);
+        showToast('Copy failed on this device.', 'error');
       }
+      ta.remove();
+    }
 
-      renderQuickAddGrid('all');
-
-      // Home Template Buttons
-      document.querySelectorAll('.template-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          loadTemplate(btn.dataset.template);
-        });
-      });
-
-      // Quick-Add Modal Open/Close
-      const quickAddModal = document.getElementById('quickAddModal');
-      document.getElementById('openQuickAddBtn').addEventListener('click', () => {
-        quickAddModal.classList.remove('hidden');
-        quickAddModal.classList.add('flex');
-      });
-      const closeQuickAdd = () => {
-        quickAddModal.classList.add('hidden');
-        quickAddModal.classList.remove('flex');
-      };
-      document.getElementById('closeQuickAddBtn').addEventListener('click', closeQuickAdd);
-      document.getElementById('doneQuickAddBtn').addEventListener('click', closeQuickAdd);
-      quickAddModal.addEventListener('click', (e) => {
-        if (e.target === quickAddModal) closeQuickAdd();
-      });
-
-      // Quick-Add Category Tabs
-      document.getElementById('quickAddCategoryTabs').addEventListener('click', (e) => {
-        const btn = e.target.closest('.cat-tab');
-        if (!btn) return;
-        document.querySelectorAll('.cat-tab').forEach(t => {
-          t.className = 'cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
-        });
-        btn.className = 'cat-tab active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition';
-        renderQuickAddGrid(btn.dataset.cat);
-      });
-
-      // Quick-Add Item Click
-      document.getElementById('quickAddGrid').addEventListener('click', (e) => {
-        const btn = e.target.closest('.quick-add-item-btn');
-        if (!btn) return;
-        const preset = COMMON_APPLIANCES.find(a => a.id === btn.dataset.quickId);
-        if (preset) {
-          addApplianceItem(preset);
-          showToast(`Added ${preset.name}`, 'success');
-        }
-      });
-
-      // Add Custom Row Button
-      document.getElementById('addCustomRowBtn').addEventListener('click', () => {
-        addApplianceItem({ name: 'New Appliance', watts: 100, qty: 1, hours: 4, surge: 1.0, circuit: 'AC', atPeak: true, nightBackup: true });
-      });
-
-      // Clear All Appliances
-      document.getElementById('clearAppliancesBtn').addEventListener('click', () => {
-        openConfirmModal(
-          'Clear All Appliances?',
-          'This will remove every item from your appliance schedule so you can start from scratch.',
-          () => {
-            appState.appliances = [];
-            renderAppliances();
-            recalculateAll();
-            showToast('Appliance list cleared', 'info');
-          }
-        );
-      });
-
-      // Confirm Modal Buttons
-      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
-      document.getElementById('confirmOkBtn').addEventListener('click', () => {
-        if (typeof confirmCallback === 'function') confirmCallback();
-        closeConfirmModal();
-      });
-
-      // Delegated Inputs inside Appliance List
-      const appListContainer = document.getElementById('applianceListContainer');
-      appListContainer.addEventListener('input', (e) => {
-        const el = e.target.closest('.app-input');
-        if (!el) return;
-        const id = el.dataset.id;
-        const field = el.dataset.field;
-        const item = appState.appliances.find(a => a.id === id);
-        if (!item) return;
-
-        if (el.type === 'checkbox') {
-          item[field] = el.checked;
-        } else if (field === 'name' || field === 'mode' || field === 'circuit') {
-          item[field] = el.value;
-          if (field === 'mode') {
-            renderAppliances(); // Re-render row to show matching input fields
-          }
-        } else {
-          item[field] = parseFloat(el.value) || 0;
-        }
-
-        // Update row kWh badge live without losing input focus
-        const rowEl = appListContainer.querySelector(`[data-row-id="${id}"]`);
-        if (rowEl && field !== 'mode') {
-          const dailyRowWh = getRowWatts(item) * (Number(item.qty) || 0) * (Number(item.hours) || 0);
-          const badge = rowEl.querySelector('.bg-solar-100\\/80');
-          if (badge) badge.textContent = `${(dailyRowWh / 1000).toFixed(2)} kWh/d`;
-        }
-
-        recalculateAll();
-      });
-
-      appListContainer.addEventListener('change', (e) => {
-        const el = e.target.closest('.app-input');
-        if (!el) return;
-        if (el.type === 'checkbox' || el.tagName === 'SELECT') {
-          const id = el.dataset.id;
-          const field = el.dataset.field;
-          const item = appState.appliances.find(a => a.id === id);
-          if (!item) return;
-          item[field] = el.type === 'checkbox' ? el.checked : el.value;
-          if (field === 'mode') renderAppliances();
-          recalculateAll();
-        }
-      });
-
-      appListContainer.addEventListener('click', (e) => {
-        const delBtn = e.target.closest('.delete-row-btn');
-        if (!delBtn) return;
-        const id = delBtn.dataset.deleteId;
-        appState.appliances = appState.appliances.filter(a => a.id !== id);
-        renderAppliances();
-        recalculateAll();
-      });
-
-      // Step 2 Controls
-      document.getElementById('locationPreset').addEventListener('change', (e) => {
-        appState.locationKey = e.target.value;
-        const loc = LOCATION_PRESETS[appState.locationKey];
-        if (loc && appState.locationKey !== 'custom') {
-          appState.psh = appState.seasonMode === 'worst' ? loc.worst : loc.avg;
-          document.getElementById('pshInput').value = appState.psh;
-        }
-        recalculateAll();
-      });
-
-      document.getElementById('seasonWorstBtn').addEventListener('click', () => {
-        appState.seasonMode = 'worst';
-        const loc = LOCATION_PRESETS[appState.locationKey];
-        if (loc && appState.locationKey !== 'custom') {
-          appState.psh = loc.worst;
-        }
-        syncControlsFromState();
-        recalculateAll();
-      });
-
-      document.getElementById('seasonAvgBtn').addEventListener('click', () => {
-        appState.seasonMode = 'avg';
-        const loc = LOCATION_PRESETS[appState.locationKey];
-        if (loc && appState.locationKey !== 'custom') {
-          appState.psh = loc.avg;
-        }
-        syncControlsFromState();
-        recalculateAll();
-      });
-
-      document.getElementById('pshInput').addEventListener('input', (e) => {
-        appState.psh = parseFloat(e.target.value) || 4.0;
-        appState.locationKey = 'custom';
-        document.getElementById('locationPreset').value = 'custom';
-        recalculateAll();
-      });
-
-      document.getElementById('batteryChemistry').addEventListener('change', (e) => {
-        appState.chemistry = e.target.value;
-        recalculateAll();
-      });
-
-      document.getElementById('autonomyDays').addEventListener('change', (e) => {
-        appState.autonomyDays = parseFloat(e.target.value) || 1;
-        recalculateAll();
-      });
-
-      document.getElementById('systemVoltageMode').addEventListener('change', (e) => {
-        appState.systemVoltageMode = e.target.value;
-        recalculateAll();
-      });
-
-      document.getElementById('panelModelSelect').addEventListener('change', (e) => {
-        appState.panelModel = e.target.value;
-        document.getElementById('customPanelWattsWrapper').classList.toggle('hidden', appState.panelModel !== 'custom');
-        recalculateAll();
-      });
-
-      document.getElementById('customPanelWatts').addEventListener('input', (e) => {
-        appState.customPanelWatts = parseFloat(e.target.value) || 500;
-        recalculateAll();
-      });
-
-      document.getElementById('batteryModelSelect').addEventListener('change', (e) => {
-        appState.batteryModel = e.target.value;
-        document.getElementById('customBatteryWrapper').classList.toggle('hidden', appState.batteryModel !== 'custom');
-        recalculateAll();
-      });
-
-      document.getElementById('customBattVolt').addEventListener('change', (e) => {
-        appState.customBattVolt = parseInt(e.target.value, 10) || 48;
-        recalculateAll();
-      });
-
-      document.getElementById('customBattAh').addEventListener('input', (e) => {
-        appState.customBattAh = parseFloat(e.target.value) || 150;
-        recalculateAll();
-      });
-
-      // Fix Voltage Mismatch Button
-      document.getElementById('fixVoltageMismatchBtn').addEventListener('click', () => {
-        const battVolt = appState.batteryModel === 'custom'
-          ? appState.customBattVolt
-          : (BATTERY_PRESETS[appState.batteryModel]?.volt || 48);
-        appState.systemVoltageMode = String(battVolt);
-        document.getElementById('systemVoltageMode').value = String(battVolt);
-        recalculateAll();
-        showToast(`Aligned system DC bus to ${battVolt}V`, 'success');
-      });
-
-      // Expandable Math Drawer
-      document.getElementById('toggleMathDrawerBtn').addEventListener('click', () => {
-        appState.mathDrawerOpen = !appState.mathDrawerOpen;
-        document.getElementById('mathDrawerContent').classList.toggle('hidden', !appState.mathDrawerOpen);
-        document.getElementById('mathChevron').style.transform = appState.mathDrawerOpen ? 'rotate(180deg)' : 'rotate(0deg)';
-      });
-
-      // Save, Export, Import, Print Actions
-      document.getElementById('saveBrowserBtn').addEventListener('click', () => {
-        try {
-          localStorage.setItem('solarhome_advisor_v1', JSON.stringify(appState));
-          showToast('Solar setup saved in your browser!', 'success');
-        } catch (err) {
-          showToast('Could not save to browser storage.', 'error');
-        }
-      });
-
-      document.getElementById('exportJsonBtn').addEventListener('click', () => {
-        const dataStr = JSON.stringify(appState, null, 2);
-        const blob = new Blob([dataStr], { type: 'application/json' });
+    function exportJsonFile() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `SolarHome-Setup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `SolarHome-Advisor-${new Date().toISOString().slice(0, 10)}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        showToast('Setup file downloaded', 'success');
+        showToast('JSON backup exported', 'success');
+      } catch (e) {
+        showToast('Export not supported in this WebView', 'error');
+      }
+    }
+
+    /* =========================================================================
+       6. EVENT LISTENERS INITIALIZATION
+       ========================================================================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!loadSavedState()) {
+        applyPreset('eee556', true);
+      } else {
+        syncControlsFromState();
+        renderAppliances();
+        recalculate();
+      }
+
+      // Preset cards
+      document.getElementById('presetGrid').addEventListener('click', (e) => {
+        const card = e.target.closest('.preset-card');
+        if (!card) return;
+        applyPreset(card.dataset.preset, false);
       });
 
-      document.getElementById('importJsonInput').addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (evt) => {
-          try {
-            const parsed = JSON.parse(evt.target.result);
-            if (!parsed || !Array.isArray(parsed.appliances)) {
-              throw new Error('Invalid file structure');
-            }
-            appState = { ...appState, ...parsed };
-            syncControlsFromState();
-            renderAppliances();
-            recalculateAll();
-            showToast('Solar setup imported successfully!', 'success');
-          } catch (err) {
-            showToast('Invalid JSON setup file.', 'error');
+      // Add Appliance
+      document.getElementById('addApplianceBtn').addEventListener('click', () => {
+        state.appliances.push({
+          id: createId(),
+          name: 'New Appliance',
+          mode: 'W',
+          watts: 100,
+          volts: 230,
+          amps: 0.43,
+          qty: 1,
+          hours: 4,
+          circuit: 'AC'
+        });
+        renderAppliances();
+        recalculate();
+        saveState();
+      });
+
+      // Appliance List Delegated Events
+      const appList = document.getElementById('applianceList');
+      appList.addEventListener('input', (e) => {
+        const fieldEl = e.target.closest('.app-field');
+        if (!fieldEl) return;
+        const id = fieldEl.dataset.id;
+        const field = fieldEl.dataset.field;
+        const item = state.appliances.find(a => a.id === id);
+        if (!item) return;
+
+        if (field === 'name') {
+          item.name = fieldEl.value;
+        } else if (field === 'mode' || field === 'circuit') {
+          item[field] = fieldEl.value;
+          renderAppliances();
+        } else {
+          item[field] = parseFloat(fieldEl.value) || 0;
+          // Live-update row energy badge & VA hint without losing input focus
+          const unitW = getItemUnitWatts(item);
+          const rowWh = unitW * (Math.max(0, Number(item.qty) || 0)) * (Math.max(0, Number(item.hours) || 0));
+          const pill = appList.querySelector(`[data-row-energy="${id}"]`);
+          if (pill) {
+            pill.textContent = `${Math.round(rowWh).toLocaleString()} Wh (${(rowWh / 1000).toFixed(2)} kWh)`;
           }
-          e.target.value = '';
-        };
-        reader.readAsText(file);
+          const rowEl = appList.querySelector(`[data-row-id="${id}"]`);
+          if (rowEl && item.mode === 'VA') {
+            const hint = rowEl.querySelector('.computed-watts-hint');
+            if (hint) hint.textContent = `= ${unitW.toFixed(1)} W per unit`;
+          }
+        }
+
+        recalculate();
+        saveState();
       });
 
-      document.getElementById('printPdfBtn').addEventListener('click', () => {
-        window.print();
+      appList.addEventListener('change', (e) => {
+        const fieldEl = e.target.closest('.app-field');
+        if (!fieldEl) return;
+        const field = fieldEl.dataset.field;
+        if (field === 'mode' || field === 'circuit') {
+          const item = state.appliances.find(a => a.id === fieldEl.dataset.id);
+          if (item) {
+            item[field] = fieldEl.value;
+            renderAppliances();
+            recalculate();
+            saveState();
+          }
+        }
+      });
+
+      appList.addEventListener('click', (e) => {
+        const dupBtn = e.target.closest('[data-dup-id]');
+        if (dupBtn) {
+          const src = state.appliances.find(a => a.id === dupBtn.dataset.dupId);
+          if (src) {
+            const copy = Object.assign({}, src, { id: createId(), name: src.name + ' (Copy)' });
+            state.appliances.push(copy);
+            renderAppliances();
+            recalculate();
+            saveState();
+          }
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-del-id]');
+        if (delBtn) {
+          state.appliances = state.appliances.filter(a => a.id !== delBtn.dataset.delId);
+          renderAppliances();
+          recalculate();
+          saveState();
+        }
+      });
+
+      // Parameter Inputs & Quick Pills
+      document.getElementById('pshInput').addEventListener('input', (e) => {
+        state.psh = parseFloat(e.target.value) || 6.5;
+        syncControlsFromState();
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('pshPills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pill-btn');
+        if (!btn) return;
+        state.psh = parseFloat(btn.dataset.psh);
+        syncControlsFromState();
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('busVoltPills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pill-btn');
+        if (!btn) return;
+        state.busVoltage = parseInt(btn.dataset.bus, 10);
+        syncControlsFromState();
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('lossFactorInput').addEventListener('input', (e) => {
+        state.lossFactor = parseFloat(e.target.value) || 1.3;
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('efficiencyInput').addEventListener('input', (e) => {
+        state.efficiency = parseFloat(e.target.value) || 75;
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('dodInput').addEventListener('input', (e) => {
+        state.dod = parseFloat(e.target.value) || 80;
+        syncControlsFromState();
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('dodPills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pill-btn');
+        if (!btn) return;
+        state.dod = parseInt(btn.dataset.dod, 10);
+        syncControlsFromState();
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('autonomyInput').addEventListener('input', (e) => {
+        state.autonomy = parseFloat(e.target.value) || 1;
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('invMarginInput').addEventListener('input', (e) => {
+        state.invMargin = parseFloat(e.target.value) || 30;
+        recalculate();
+        saveState();
+      });
+
+      // Commercial Hardware Inputs & Pills
+      document.getElementById('panelWattsInput').addEventListener('input', (e) => {
+        state.panelWatts = parseFloat(e.target.value) || 250;
+        syncControlsFromState();
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('panelWattPills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pill-btn');
+        if (!btn) return;
+        state.panelWatts = parseFloat(btn.dataset.pw);
+        state.panelVmp = parseFloat(btn.dataset.vmp);
+        state.panelImp = parseFloat(btn.dataset.imp);
+        syncControlsFromState();
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('panelVmpInput').addEventListener('input', (e) => {
+        state.panelVmp = parseFloat(e.target.value) || 30;
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('panelImpInput').addEventListener('input', (e) => {
+        state.panelImp = parseFloat(e.target.value) || 8.33;
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('battUnitVoltSelect').addEventListener('change', (e) => {
+        state.battUnitVolt = parseInt(e.target.value, 10) || 12;
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('battUnitAhInput').addEventListener('input', (e) => {
+        state.battUnitAh = parseFloat(e.target.value) || 200;
+        syncControlsFromState();
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('battAhPills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pill-btn');
+        if (!btn) return;
+        state.battUnitAh = parseFloat(btn.dataset.ah);
+        syncControlsFromState();
+        recalculate();
+        saveState();
+      });
+
+      document.getElementById('fixBusBtn').addEventListener('click', () => {
+        const unitV = state.battUnitVolt;
+        state.busVoltage = unitV <= 12 ? 24 : unitV;
+        syncControlsFromState();
+        recalculate();
+        saveState();
+        showToast(`Aligned DC bus to ${state.busVoltage} V`, 'success');
+      });
+
+      // Expandable Formula Drawers
+      document.querySelectorAll('.formula-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const drawer = document.getElementById(btn.dataset.drawer);
+          if (!drawer) return;
+          const isHidden = drawer.classList.toggle('hidden');
+          btn.querySelector('span').textContent = isHidden ? 'Show Formula & Steps' : 'Hide Formula & Steps';
+          btn.querySelector('svg').style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        });
+      });
+
+      // Export, Copy, Print, Reset
+      document.getElementById('copySummaryBtn').addEventListener('click', copyShoppingListToClipboard);
+      document.getElementById('printReportBtn').addEventListener('click', () => window.print());
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJsonFile);
+
+      document.getElementById('resetAppBtn').addEventListener('click', () => {
+        showConfirm(
+          'Reset SolarHome Advisor?',
+          'This will clear your custom edits and restore the default EEE 556 benchmark setup.',
+          () => {
+            applyPreset('eee556', false);
+          }
+        );
+      });
+
+      document.getElementById('confirmCancelBtn').addEventListener('click', hideConfirm);
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        if (typeof pendingConfirm === 'function') pendingConfirm();
+        hideConfirm();
       });
     });
   </script>
