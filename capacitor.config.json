@@ -1,0 +1,6 @@
+{
+  "appId": "com.solarhome.advisor",
+  "appName": "SolarHome Advisor",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
